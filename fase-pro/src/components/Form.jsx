@@ -186,6 +186,7 @@ export default function Form({ onSubmit }) {
               Calcular mi plan ⚡
             </button>
           </div>
+          <p className="text-center text-[11px] text-white/35">Al calcular aceptas que Fase Pro te contacte por WhatsApp.</p>
         </div>
       )}
     </form>
