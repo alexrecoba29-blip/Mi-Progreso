@@ -102,6 +102,24 @@ export const REP_RANGES = [
   { tipo: 'Aislamiento', reps: '12–20', rest: '60–90 s', ej: 'Curl, extensiones, laterales, gemelos' },
 ]
 
+export const SESSION_MIN = 16
+export const SESSION_MAX = 24
+
+// Peso relativo por tamaño muscular: al recortar o ampliar una sesión, los grupos grandes conservan más series
+const SIZE = { pecho: 1.1, espalda: 1.2, hombros: 0.8, biceps: 0.6, triceps: 0.6, quads: 1.2, isquios: 1.0, gemelos: 0.5 }
+
+// Reparte `total` series (mínimo 2 por grupo) proporcional a `weights`, con el método del mayor resto
+function allocate(total, weights) {
+  const n = weights.length
+  const free = total - 2 * n
+  const sum = weights.reduce((a, w) => a + w, 0)
+  const raw = weights.map((w) => (free * w) / sum)
+  const out = raw.map((x) => 2 + Math.floor(x))
+  let left = total - out.reduce((a, x) => a + x, 0)
+  raw.map((x, i) => [x - Math.floor(x), i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (left > 0) { out[i]++; left-- } })
+  return out
+}
+
 export function calcTraining({ dias, nivel }) {
   const split = SPLITS[dias]
   const [lo, hi] = LEVELS[nivel].range
@@ -110,10 +128,16 @@ export function calcTraining({ dias, nivel }) {
   const freq = {}
   split.days.forEach((d) => d.groups.forEach((g) => (freq[g] = (freq[g] || 0) + 1)))
 
-  const days = split.days.map((d) => ({
-    name: d.name,
-    groups: d.groups.map((g) => ({ key: g, name: G[g], sets: Math.max(2, round(target / freq[g])) })),
-  }))
+  // Series semanales de cada grupo ÷ días que se entrena, y luego se ajusta cada sesión a 16–24 series totales
+  const days = split.days.map((d) => {
+    const desired = d.groups.map((g) => target / freq[g])
+    const natural = desired.reduce((a, x) => a + round(x), 0)
+    const total = Math.min(SESSION_MAX, Math.max(SESSION_MIN, natural))
+    const sets = total === natural
+      ? desired.map((x) => Math.max(2, round(x)))
+      : allocate(total, d.groups.map((g, i) => desired[i] * SIZE[g]))
+    return { name: d.name, groups: d.groups.map((g, i) => ({ key: g, name: G[g], sets: sets[i] })) }
+  })
   days.forEach((d) => (d.total = d.groups.reduce((a, g) => a + g.sets, 0)))
 
   const weekly = ALL.map((g) => ({

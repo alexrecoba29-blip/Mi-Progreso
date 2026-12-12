@@ -34,10 +34,8 @@ assert.equal(k.method, 'Katch-McArdle'); assert.equal(k.bmr, 1839); assert.equal
 for (const d of [3, 4, 5, 6]) for (const nv of ['principiante', 'intermedio', 'avanzado']) {
   const t = calcTraining({ dias: d, nivel: nv })
   assert.equal(t.days.length, d)
-  for (const w of t.weekly) {
-    const [lo, hi] = t.range
-    assert.ok(w.sets >= lo - 2 && w.sets <= hi + 2, `${d}d ${nv} ${w.name}: ${w.sets}`)
-  }
+  for (const day of t.days) assert.ok(day.total >= 16 && day.total <= 24, `${d}d ${nv} ${day.name}: ${day.total} series`)
+  for (const w of t.weekly) assert.ok(w.sets >= 4, `${d}d ${nv} ${w.name}: ${w.sets}`)
 }
 const url = buildWhatsAppUrl({ nombre: 'Ana', whatsapp: '+51 900 111 222', objetivo: 'perder', dias: 4, nivel: 'intermedio' }, n)
 assert.ok(url.startsWith('https://wa.me/51938816765?text='))

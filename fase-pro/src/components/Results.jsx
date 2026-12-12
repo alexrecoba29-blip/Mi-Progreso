@@ -117,7 +117,7 @@ export default function Results({ form, nut, plan, onReset }) {
           <div className="space-y-2">
             {plan.weekly.map((w) => (
               <div key={w.key} className="flex items-center gap-3 text-sm">
-                <span className="w-32 shrink-0 text-white/70">{w.name}</span>
+                <span className="w-32 shrink-0 text-white/70">{w.name}<span className="block text-[10px] text-white/30">meta {w.range}</span></span>
                 <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/10">
                   <div className="h-full rounded-full bg-volt" style={{ width: `${Math.min(100, (w.sets / 24) * 100)}%` }} />
                 </div>
@@ -146,6 +146,9 @@ export default function Results({ form, nut, plan, onReset }) {
 
       <section className="space-y-3">
         <h2 className="text-xs font-bold uppercase tracking-widest text-white/40">Menú ejemplo · 4 comidas</h2>
+        <p className="rounded-xl border border-white/10 bg-ink-900 px-3 py-2 text-xs text-white/60">
+          Todos los pesos de carnes y cereales están calculados en peso cocido (la avena en hojuelas se pesa cruda).
+        </p>
         {menu.meals.map((m) => (
           <div key={m.name} className="card p-4">
             <div className="mb-2 flex items-baseline justify-between gap-2">
@@ -158,11 +161,11 @@ export default function Results({ form, nut, plan, onReset }) {
                 <b className="text-volt">{it.label}</b>
               </div>
             ))}
-            <p className="mt-2 border-t border-white/5 pt-2 text-xs text-white/40">P {m.p} g · C {m.c} g · G {m.f} g</p>
+            <p className="mt-2 border-t border-white/5 pt-2 text-xs text-white/40">Proteína: {m.p}g · Carbos: {m.c}g · Grasas: {m.f}g</p>
           </div>
         ))}
         <p className="text-xs text-white/40">
-          Total: {menu.total.kcal} kcal · P {menu.total.p} g · C {menu.total.c} g · G {menu.total.f} g. Arroz, papa y camote son intercambiables por el mismo peso.
+          Total: {menu.total.kcal} kcal · Proteína: {menu.total.p}g · Carbos: {menu.total.c}g · Grasas: {menu.total.f}g. Arroz, papa y camote son intercambiables por el mismo peso.
         </p>
       </section>
 

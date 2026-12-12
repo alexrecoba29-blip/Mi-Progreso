@@ -53,12 +53,13 @@ function buildPlanPdf({ form, nut, routine, menu }) {
   h2('Menu ejemplo (4 comidas)')
   menu.meals.forEach((m) => {
     space(12 + m.items.length * 6)
-    row([m.name, `${m.kcal} kcal`, `P ${m.p}g  C ${m.c}g  G ${m.f}g`], [88, 26, 60], { bold: true, fill: [238, 241, 246] })
-    m.items.forEach((it) => row([`   ${it.name}`, it.label], [88, 40]))
+    row([m.name, `${m.kcal} kcal`, `Proteina ${m.p}g | Carbos ${m.c}g | Grasas ${m.f}g`], [66, 24, 88], { bold: true, fill: [238, 241, 246] })
+    m.items.forEach((it) => row([`   ${it.name}`, it.label], [66, 40]))
     y += 1.5
   })
-  row(['Total del dia', `${menu.total.kcal} kcal`, `P ${menu.total.p}g  C ${menu.total.c}g  G ${menu.total.f}g`], [88, 26, 60], { bold: true, color: LIME })
-  text('Pesos de alimentos cocidos (avena cruda). Puedes intercambiar arroz/papa/camote entre si por el mismo peso.', M, 8, 'normal', GREY); y += 4
+  row(['Total del dia', `${menu.total.kcal} kcal`, `Proteina ${menu.total.p}g | Carbos ${menu.total.c}g | Grasas ${menu.total.f}g`], [66, 24, 88], { bold: true, color: LIME })
+  text('Todos los pesos de carnes y cereales estan en peso cocido (la avena se pesa cruda).', M, 8, 'normal', GREY); y += 3.5
+  text('Puedes intercambiar arroz, papa y camote entre si por el mismo peso.', M, 8, 'normal', GREY); y += 4
 
   // Rutina
   h2('Rutina semanal')
