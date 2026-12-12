@@ -1,7 +1,7 @@
 // Motor determinista de Fase Pro — todo corre en el navegador, sin IA ni red.
 
 // URL de la app web de Google Apps Script que guarda los leads en tu hoja (vacío = no se envía nada)
-export const LEADS_ENDPOINT = ''
+export const LEADS_ENDPOINT = 'https://script.google.com/macros/s/AKfycby9G6_v1-rqvrEmvHa1Nhd6EMI5RsuVZM7zFo5aani2_-5xeHJ8J3_dAbZ_rtjcXIvITw/exec'
 
 export const WHATSAPP_NUMBER = '51938816765' // ← reemplaza por tu número (código país + número, sin + ni espacios)
 
