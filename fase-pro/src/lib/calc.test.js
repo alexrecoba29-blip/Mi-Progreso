@@ -18,6 +18,7 @@ for (const d of [3, 4, 5, 6]) for (const nv of ['principiante', 'intermedio', 'a
     assert.ok(w.sets >= lo - 2 && w.sets <= hi + 2, `${d}d ${nv} ${w.name}: ${w.sets}`)
   }
 }
-const url = buildWhatsAppUrl({ nombre: 'Ana', objetivo: 'perder', dias: 4, nivel: 'intermedio' }, n)
-assert.ok(url.startsWith('https://wa.me/51999999999?text='))
+const url = buildWhatsAppUrl({ nombre: 'Ana', whatsapp: '+51 900 111 222', objetivo: 'perder', dias: 4, nivel: 'intermedio' }, n)
+assert.ok(url.startsWith('https://wa.me/51938816765?text='))
+assert.ok(decodeURIComponent(url).includes('Mi WhatsApp: +51 900 111 222'))
 console.log('OK')

@@ -1,6 +1,6 @@
 // Motor determinista de Fase Pro — todo corre en el navegador, sin IA ni red.
 
-export const WHATSAPP_NUMBER = '51999999999' // ← reemplaza por tu número (código país + número, sin + ni espacios)
+export const WHATSAPP_NUMBER = '51938816765' // ← reemplaza por tu número (código país + número, sin + ni espacios)
 
 export const GOALS = {
   perder: { label: 'Perder grasa', short: 'Perder grasa', factor: 0.8, protein: 2.4, tag: '−20% kcal' },
@@ -130,6 +130,7 @@ export function calcTraining({ dias, nivel }) {
 export function buildWhatsAppUrl(form, nut, number = WHATSAPP_NUMBER) {
   const msg =
     `Hola, soy ${form.nombre.trim()} 👋\n` +
+    `📱 Mi WhatsApp: ${form.whatsapp.trim()}\n` +
     `Acabo de usar la calculadora de Fase Pro.\n\n` +
     `🎯 Objetivo: ${GOALS[form.objetivo].label}\n` +
     `🔥 Calorías: ${nut.kcal} kcal/día\n` +
