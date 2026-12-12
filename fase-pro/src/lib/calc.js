@@ -99,9 +99,9 @@ const SPLITS = {
 }
 
 export const REP_RANGES = [
-  { tipo: 'Compuestos pesados', reps: '5–8', rest: '2–3 min', ej: 'Sentadilla, press banca, peso muerto rumano' },
-  { tipo: 'Compuestos secundarios', reps: '8–12', rest: '90 s – 2 min', ej: 'Prensa, remo, press inclinado, dominadas' },
-  { tipo: 'Aislamiento', reps: '12–20', rest: '60–90 s', ej: 'Curl, extensiones, laterales, gemelos' },
+  { tipo: 'Compuestos pesados', reps: '5–8', rest: '2-3 min', ej: 'Sentadilla, press banca, peso muerto rumano' },
+  { tipo: 'Compuestos secundarios', reps: '8–12', rest: '90 s - 2 min', ej: 'Prensa, remo, press inclinado, dominadas' },
+  { tipo: 'Aislamiento', reps: '12–20', rest: '60-90 s', ej: 'Curl, extensiones, laterales, gemelos' },
 ]
 
 export const SESSION_MIN = 16

@@ -83,4 +83,11 @@ assert.ok(names(buildRoutine(calcTraining({ dias: 4, nivel: 'intermedio' }))).in
 const wa = (m) => decodeURIComponent(buildWhatsAppUrl({ nombre: 'A', whatsapp: '1', objetivo: 'ganar', dias: 5, nivel: 'intermedio', molestia: m }, r))
 assert.ok(wa('rodilla').includes('Molestia articular: Rodilla'))
 assert.ok(!wa('ninguna').includes('Molestia'))
+const sh = buildRoutine(calcTraining({ dias: 4, nivel: 'intermedio' }), 'hombro')
+const allSh = names(sh)
+assert.ok(!allSh.includes('Press de hombro con mancuernas'))
+assert.ok(allSh.includes('Elevaciones laterales en polea + Pájaros en máquina'))
+// sin repetir las laterales en polea en el mismo día que el combo
+for (const day of sh) for (const g of day.groups) if (g.exercises.some((e) => e.name.includes('+ Pájaros'))) assert.ok(!g.exercises.some((e) => e.name === 'Elevaciones laterales en polea'))
+for (const day of buildRoutine(calcTraining({ dias: 5, nivel: 'avanzado' }))) for (const g of day.groups) for (const e of g.exercises) assert.ok(/^[\d\s\-a-z]+$/.test(e.rest), `descanso: ${e.rest}`)
 console.log('OK plan')

@@ -62,16 +62,28 @@ function buildPlanPdf({ form, nut, routine, menu }) {
   text('Carnes y avena se pesan en crudo; arroz, papa y camote se pesan ya cocidos.', M, 8, 'normal', GREY); y += 3.5
   text('Si reemplazas arroz cocido por papa o camote cocido, aumenta un 25% el peso para mantener los mismos carbohidratos.', M, 8, 'normal', GREY); y += 4
 
-  // Tabla de intercambios
-  space(14 + EXCHANGES.length * 12); y += 3
-  doc.setFillColor(238, 241, 246); doc.rect(M, y - 4.2, CW, 6.4, 'F')
-  text('Tabla de Intercambios', M + 1.5, 9.5, 'bold'); text('(para variar sin cambiar tus macros)', M + 1.5 + doc.getTextWidth('Tabla de Intercambios') * 1.12 + 2, 8.5, 'normal', GREY); y += 6.4
-  EXCHANGES.forEach((e) => {
-    space(14)
-    text(e.base, M + 1.5, 9, 'bold', LIME); y += 4.6
-    doc.splitTextToSize('= ' + e.options.join('  |  '), CW - 6).forEach((ln) => { text(ln, M + 3, 8.8); y += 4.2 })
-    y += 1.2
-  })
+  // Tabla de intercambios: 2 columnas con bordes sutiles
+  const C1 = 62, C2 = CW - C1, LH = 4.3
+  const cellsOf = (e) => ({ a: doc.splitTextToSize(e.base, C1 - 5), b: doc.splitTextToSize(e.options.join('  |  '), C2 - 5) })
+  space(34); y += 3
+  text('Tabla de Intercambios (para variar sin cambiar tus macros)', M, 10.5, 'bold'); y += 3
+  doc.setDrawColor(205, 210, 220); doc.setLineWidth(0.25)
+  const drawRow = (a, b, opt = {}) => {
+    const n = Math.max(a.length, b.length), h = n * LH + 3.2
+    space(h + 1)
+    if (opt.fill) { doc.setFillColor(...opt.fill); doc.rect(M, y, CW, h, 'FD') } else doc.rect(M, y, CW, h)
+    doc.line(M + C1, y, M + C1, y + h)
+    let ty = y + 4.6
+    const put = (lines, x, style, color) => lines.forEach((ln, k) => {
+      doc.setFont('helvetica', style); doc.setFontSize(opt.size || 8.8); doc.setTextColor(...color); doc.text(ln.replace(/[–—]/g, '-'), x, ty + k * LH)
+    })
+    put(a, M + 2.5, opt.fa || 'bold', opt.ca || DARK)
+    put(b, M + C1 + 2.5, opt.fb || 'normal', opt.cb || DARK)
+    y += h
+  }
+  drawRow(['Alimento base'], ['Equivalencias'], { fill: [238, 241, 246], fa: 'bold', fb: 'bold', size: 8.5, ca: GREY, cb: GREY })
+  EXCHANGES.forEach((e) => { const c = cellsOf(e); drawRow(c.a, c.b) })
+  y += 5
 
   // Rutina
   space(45)

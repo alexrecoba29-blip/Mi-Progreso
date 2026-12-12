@@ -1,8 +1,8 @@
 // Rutina detallada y menú de ejemplo — 100% determinista.
 
-const H = { type: 'Compuesto pesado', reps: '5–8', rest: '2–3 min' }
-const S = { type: 'Compuesto secundario', reps: '8–12', rest: '90 s – 2 min' }
-const I = { type: 'Aislamiento', reps: '12–20', rest: '60–90 s' }
+const H = { type: 'Compuesto pesado', reps: '5–8', rest: '2-3 min' }
+const S = { type: 'Compuesto secundario', reps: '8–12', rest: '90 s - 2 min' }
+const I = { type: 'Aislamiento', reps: '12–20', rest: '60-90 s' }
 
 // Cada grupo tiene dos variantes (A/B) para variar los días repetidos. Orden: de más pesado a aislamiento.
 const EXERCISES = {
@@ -49,6 +49,7 @@ const SWAPS = {
     'Press en máquina o fondos': ['Press de pecho en máquina', S],
     'Press cerrado o fondos': ['Press francés con mancuernas (agarre neutro)', S],
     'Elevaciones laterales': ['Elevaciones laterales en polea', I],
+    'Press de hombro con mancuernas': ['Elevaciones laterales en polea + Pájaros en máquina', I],
   },
   lumbar: {
     'Sentadilla con barra': ['Prensa de piernas', S],
@@ -67,9 +68,12 @@ function adapt(list, molestia) {
   const map = SWAPS[molestia]
   if (!map) return list
   const seen = new Set()
-  return list
+  const swapped = list
     .map(([name, t]) => map[name] || [name, t])
     .filter(([name]) => (seen.has(name) ? false : seen.add(name)))
+  // El combo de laterales + pájaros ya incluye las laterales en polea: se evita repetirlas
+  const combo = 'Elevaciones laterales en polea + Pájaros en máquina'
+  return swapped.some(([n]) => n === combo) ? swapped.filter(([n]) => n !== 'Elevaciones laterales en polea') : swapped
 }
 
 function distribute(total, n) {
