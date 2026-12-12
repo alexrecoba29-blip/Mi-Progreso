@@ -46,7 +46,7 @@ export default function Results({ form, nut, plan, onReset }) {
             {nut.kcal.toLocaleString('es')}<span className="ml-1 text-lg font-bold text-white/50">kcal</span>
           </p>
           <p className="mt-2 text-xs text-white/40">
-            Mantenimiento ≈ {nut.tdee.toLocaleString('es')} kcal · {goal.tag} · {nut.method}
+            Mantenimiento ≈ {nut.tdee.toLocaleString('es')} kcal · {nut.adjustPct === 0 ? '= kcal' : `${nut.adjustPct > 0 ? '+' : '−'}${Math.abs(nut.adjustPct)}% kcal`} · {nut.method}
           </p>
         </div>
         <div className="grid grid-cols-3 gap-3">
@@ -54,7 +54,7 @@ export default function Results({ form, nut, plan, onReset }) {
           <Macro label="Carbos" value={nut.carbs} unit="g" color="#38d4ff" pct={pct(nut.carbs, 4)} />
           <Macro label="Grasas" value={nut.fat} unit="g" color="#ffc83d" pct={pct(nut.fat, 9)} />
         </div>
-        <p className="text-xs text-white/40">Proteína a {nut.pPerKg} g/kg · Grasas al 25% de las kcal · Carbos = el resto.</p>
+        <p className="text-xs text-white/40">Proteína a {nut.pPerKg} g/kg · Grasas al {nut.fatPct}% de las kcal · Carbos = el resto.</p>
       </section>
 
       {/* Entrenamiento */}

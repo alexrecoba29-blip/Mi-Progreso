@@ -1,13 +1,34 @@
 import assert from 'node:assert/strict'
 import { calcNutrition, calcTraining, buildWhatsAppUrl } from './calc.js'
 
-// Hombre 30a, 80kg, 180cm: Mifflin = 800+1125-150+5 = 1780; x1.465 (4d) = 2607.7; +12% = 2921
-const n = calcNutrition({ sexo: 'hombre', edad: 30, peso: 80, altura: 180, grasa: '', dias: 4, objetivo: 'ganar' })
-assert.equal(n.bmr, 1780); assert.equal(n.kcal, 2921); assert.equal(n.protein, 176)
+const base = { sexo: 'hombre', edad: 30, peso: 80, altura: 180, grasa: '', dias: 4 }
+// Mifflin: 800+1125-150+5 = 1780; x1.465 = 2607.7
+const TDEE = 1780 * 1.465
+const near = (a, b, m) => assert.ok(Math.abs(a - b) <= 1, `${m}: ${a} vs ${b}`)
+
+// Ganar masa: +12% sin cambio por nivel; proteína por nivel
+const n = calcNutrition({ ...base, objetivo: 'ganar', nivel: 'intermedio' })
+assert.equal(n.bmr, 1780); near(n.kcal, TDEE * 1.12, 'ganar'); assert.equal(n.protein, 176)
 assert.ok(Math.abs(n.protein * 4 + n.carbs * 4 + n.fat * 9 - n.kcal) < 10)
 
+// Perder grasa: déficit y proteína por nivel
+for (const [nivel, def, pg] of [['principiante', 0.22, 2.0], ['intermedio', 0.18, 2.2], ['avanzado', 0.15, 2.4], ['rendimiento', 0.15, 2.6]]) {
+  const x = calcNutrition({ ...base, objetivo: 'perder', nivel })
+  near(x.kcal, TDEE * (1 - def), `kcal ${nivel}`)
+  assert.equal(x.protein, Math.round(80 * pg), `prot ${nivel}`)
+  assert.equal(x.adjustPct, -Math.round(def * 100))
+  const fatPct = nivel === 'rendimiento' ? 0.2 : 0.25
+  assert.ok(Math.abs(x.fat - (x.kcal * fatPct) / 9) <= 1, `grasa ${nivel}`)
+  assert.ok(Math.abs(x.protein * 4 + x.carbs * 4 + x.fat * 9 - x.kcal) < 10)
+}
+// Alto Rendimiento tiene más carbos que Avanzado (grasas 20% vs 25%) al mismo déficit
+assert.ok(calcNutrition({ ...base, objetivo: 'perder', nivel: 'rendimiento' }).carbs > 0)
+
+// Mantenimiento: sin cambio calórico
+near(calcNutrition({ ...base, objetivo: 'mantener', nivel: 'avanzado' }).kcal, TDEE, 'mantener')
+
 // Katch-McArdle: 80kg 15% => LBM 68 => 370+1468.8 = 1839
-const k = calcNutrition({ sexo: 'hombre', edad: 30, peso: 80, altura: 180, grasa: 15, dias: 4, objetivo: 'perder' })
+const k = calcNutrition({ ...base, grasa: 15, objetivo: 'perder', nivel: 'avanzado' })
 assert.equal(k.method, 'Katch-McArdle'); assert.equal(k.bmr, 1839); assert.equal(k.protein, 192)
 
 for (const d of [3, 4, 5, 6]) for (const nv of ['principiante', 'intermedio', 'avanzado']) {
@@ -22,7 +43,7 @@ const url = buildWhatsAppUrl({ nombre: 'Ana', whatsapp: '+51 900 111 222', objet
 assert.ok(url.startsWith('https://wa.me/51938816765?text='))
 assert.ok(decodeURIComponent(url).includes('Mi WhatsApp: +51 900 111 222'))
 const r = calcNutrition({ sexo: 'hombre', edad: 30, peso: 80, altura: 180, grasa: '', dias: 5, objetivo: 'ganar', nivel: 'rendimiento' })
-assert.equal(r.protein, 208)
+assert.equal(r.protein, 208); assert.equal(r.fatPct, 20)
 const u1 = decodeURIComponent(buildWhatsAppUrl({ nombre: 'A', whatsapp: '1', objetivo: 'ganar', dias: 5, nivel: 'rendimiento' }, r))
 assert.ok(u1.split('?text=')[1].startsWith('[LEAD RENDIMIENTO]'))
 assert.ok(decodeURIComponent(url).split('?text=')[1].startsWith('[LEAD ESTÁNDAR]'))

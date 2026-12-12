@@ -47,7 +47,7 @@ function buildPlanPdf({ form, nut, routine, menu }) {
     const vw = doc.getTextWidth(v); doc.setFontSize(9); doc.setTextColor(...GREY); doc.text(u, x + 4 + vw + 1.5, y + 15)
   })
   y += 25
-  text(`Calculo: ${nut.method} | Mantenimiento aprox. ${nut.tdee} kcal | Proteina ${nut.pPerKg} g/kg | Grasas 25% de las kcal`, M, 8.5, 'normal', GREY); y += 4
+  text(`Calculo: ${nut.method} | Mantenimiento aprox. ${nut.tdee} kcal | Proteina ${nut.pPerKg} g/kg | Grasas ${nut.fatPct}% de las kcal`, M, 8.5, 'normal', GREY); y += 4
 
   // Menú
   h2('Menu ejemplo (4 comidas)')

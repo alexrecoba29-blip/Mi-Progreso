@@ -3,16 +3,17 @@
 export const WHATSAPP_NUMBER = '51938816765' // ← reemplaza por tu número (código país + número, sin + ni espacios)
 
 export const GOALS = {
-  perder: { label: 'Perder grasa', short: 'Perder grasa', factor: 0.8, protein: 2.4, tag: '−20% kcal' },
+  perder: { label: 'Perder grasa', short: 'Perder grasa', factor: 0.8, protein: 2.4, tag: '−15 a −22% kcal' },
   mantener: { label: 'Mantenimiento', short: 'Mantenimiento', factor: 1.0, protein: 2.0, tag: '= kcal' },
   ganar: { label: 'Ganar masa muscular', short: 'Ganar masa', factor: 1.12, protein: 2.2, tag: '+12% kcal' },
 }
 
 export const LEVELS = {
-  principiante: { label: 'Principiante', range: [10, 12], rir: '2–3' },
-  intermedio: { label: 'Intermedio', range: [14, 16], rir: '1–3' },
-  avanzado: { label: 'Avanzado', range: [18, 20], rir: '0–2' },
-  rendimiento: { label: 'Avanzado / Alto Rendimiento', range: [18, 20], rir: '0–2' },
+  // deficit = déficit calórico en "Perder grasa"; protein = g/kg; fatPct = % de kcal en grasas
+  principiante: { label: 'Principiante', range: [10, 12], rir: '2–3', deficit: 0.22, protein: 2.0, fatPct: 0.25 },
+  intermedio: { label: 'Intermedio', range: [14, 16], rir: '1–3', deficit: 0.18, protein: 2.2, fatPct: 0.25 },
+  avanzado: { label: 'Avanzado', range: [18, 20], rir: '0–2', deficit: 0.15, protein: 2.4, fatPct: 0.25 },
+  rendimiento: { label: 'Avanzado / Alto Rendimiento', range: [18, 20], rir: '0–2', deficit: 0.15, protein: 2.6, fatPct: 0.2 },
 }
 
 // Factor de actividad según días de entreno
@@ -32,21 +33,19 @@ export function calcNutrition({ sexo, edad, peso, altura, grasa, dias, objetivo,
     method = 'Mifflin-St Jeor'
   }
   const tdee = bmr * ACTIVITY[dias]
-  const goal = GOALS[objetivo]
-  const kcal = round(tdee * goal.factor)
+  const lvl = LEVELS[nivel] || LEVELS.principiante
+  // Perder grasa: el déficit depende del nivel. Mantenimiento y ganar masa no cambian.
+  const factor = objetivo === 'perder' ? 1 - lvl.deficit : GOALS[objetivo].factor
+  const kcal = round(tdee * factor)
+  const adjustPct = Math.round((factor - 1) * 100)
 
-  // Proteína 2.0–2.4 g/kg según objetivo y % de grasa
-  let pPerKg = goal.protein
-  if (hasBF) {
-    const high = sexo === 'hombre' ? 25 : 32
-    if (Number(grasa) > high) pPerKg = Math.max(2.0, pPerKg - 0.3)
-  }
-  if (nivel === 'rendimiento') pPerKg = 2.6 // máxima síntesis y recuperación
+  // Proteína por nivel; grasas 25% de kcal (20% en Alto Rendimiento); carbos = el resto
+  const pPerKg = lvl.protein
   const protein = round(peso * pPerKg)
-  const fat = round((kcal * 0.25) / 9)
+  const fat = round((kcal * lvl.fatPct) / 9)
   const carbs = Math.max(0, round((kcal - protein * 4 - fat * 9) / 4))
 
-  return { method, bmr: round(bmr), tdee: round(tdee), kcal, protein, fat, carbs, pPerKg: Number(pPerKg.toFixed(1)) }
+  return { method, bmr: round(bmr), tdee: round(tdee), kcal, protein, fat, carbs, pPerKg: Number(pPerKg.toFixed(1)), fatPct: Math.round(lvl.fatPct * 100), adjustPct }
 }
 
 // ---------- Entrenamiento ----------
