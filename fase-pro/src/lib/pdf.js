@@ -58,8 +58,8 @@ function buildPlanPdf({ form, nut, routine, menu }) {
     y += 1.5
   })
   row(['Total del dia', `${menu.total.kcal} kcal`, `Proteina ${menu.total.p}g | Carbos ${menu.total.c}g | Grasas ${menu.total.f}g`], [66, 24, 88], { bold: true, color: LIME })
-  text('Todos los pesos de carnes y cereales estan en peso cocido (la avena se pesa cruda).', M, 8, 'normal', GREY); y += 3.5
-  text('Si reemplazas arroz cocido por papa o camote cocido, aumenta un 40% el peso para mantener los mismos carbohidratos.', M, 8, 'normal', GREY); y += 4
+  text('Carnes y avena se pesan en crudo; arroz, papa y camote se pesan ya cocidos.', M, 8, 'normal', GREY); y += 3.5
+  text('Si reemplazas arroz cocido por papa o camote cocido, aumenta un 25% el peso para mantener los mismos carbohidratos.', M, 8, 'normal', GREY); y += 4
 
   // Rutina
   h2('Rutina semanal')
@@ -86,9 +86,9 @@ function buildPlanPdf({ form, nut, routine, menu }) {
   doc.setFillColor(...LIME); doc.rect(M, y + 4, 1.6, 7, 'F')
   y += 9; text('Optimizacion y Suplementacion Fase Pro', M + 6, 11.5, 'bold'); y += 6
   ;[
-    'Proteina de suero: practica para completar tu proteina o sustituir una comida solida cuando no puedes cocinar.',
-    'Creatina: apoyo probado para fuerza, rendimiento y recuperacion entre sesiones.',
-    'Soporte pre-entreno / ergogenico personalizado segun tu fase, tu horario y tu tolerancia.',
+    'Proteina aislada / suero: facilita completar tus tomas diarias de proteina, sobre todo en dias de poco tiempo.',
+    'Creatina monohidratada: apoyo probado para fuerza, rendimiento y recuperacion entre sesiones.',
+    'Protocolos pre-entreno / ergogenicos personalizados segun tu fase, tu horario y tu tolerancia.',
   ].forEach((t) => {
     const lines = doc.splitTextToSize(t, CW - 14)
     doc.setFillColor(...LIME); doc.circle(M + 7, y - 1, 0.8, 'F')

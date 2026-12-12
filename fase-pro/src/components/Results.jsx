@@ -147,7 +147,7 @@ export default function Results({ form, nut, plan, onReset }) {
       <section className="space-y-3">
         <h2 className="text-xs font-bold uppercase tracking-widest text-white/40">Menú ejemplo · 4 comidas</h2>
         <p className="rounded-xl border border-white/10 bg-ink-900 px-3 py-2 text-xs text-white/60">
-          Todos los pesos de carnes y cereales están calculados en peso cocido (la avena en hojuelas se pesa cruda).
+          Carnes y avena se pesan en crudo; arroz, papa y camote se pesan ya cocidos.
         </p>
         {menu.meals.map((m) => (
           <div key={m.name} className="card p-4">
@@ -165,7 +165,7 @@ export default function Results({ form, nut, plan, onReset }) {
           </div>
         ))}
         <p className="text-xs text-white/40">
-          Total: {menu.total.kcal} kcal · Proteína: {menu.total.p}g · Carbos: {menu.total.c}g · Grasas: {menu.total.f}g. Si reemplazas arroz cocido por papa o camote cocido, aumenta un 40% el peso para mantener los mismos carbohidratos.
+          Total: {menu.total.kcal} kcal · Proteína: {menu.total.p}g · Carbos: {menu.total.c}g · Grasas: {menu.total.f}g. Si reemplazas arroz cocido por papa o camote cocido, aumenta un 25% el peso para mantener los mismos carbohidratos.
         </p>
       </section>
 

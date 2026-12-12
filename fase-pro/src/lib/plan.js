@@ -66,9 +66,9 @@ export function buildRoutine(plan) {
 }
 
 // ---------- Menú ----------
-// Macros por 100 g (cocido / listo para comer). Huevo: por unidad (~50 g).
+// Macros por 100 g. Pollo y avena en crudo; arroz, papa y camote ya cocidos. Huevo: por unidad (~50 g).
 const F = {
-  pollo: { n: 'Pechuga de pollo (cocida)', p: 31, c: 0, f: 3.6 },
+  pollo: { n: 'Pechuga de pollo (en crudo)', p: 22.5, c: 0, f: 1.5 },
   arroz: { n: 'Arroz blanco (cocido)', p: 2.7, c: 28, f: 0.3 },
   papa: { n: 'Papa (cocida)', p: 2, c: 20, f: 0.1 },
   camote: { n: 'Camote (cocido)', p: 1.6, c: 20, f: 0.1 },
@@ -90,14 +90,14 @@ export function buildMeals(nut) {
   const eggsM = eggs - eggsB
   const avena = Math.max(30, r5((nut.carbs * 0.15) / 0.66))
 
-  let pollo = 300, palta = 100, s = 1
+  let pollo = 400, palta = 100, s = 1
   const base = { arroz: 200, camote: 200, papa: 250 }
   for (let i = 0; i < 8; i++) {
     const tot = { p: 0, c: 0, f: 0 }
     const add = (k, q) => { const m = macrosOf(k, q); tot.p += m.p; tot.c += m.c; tot.f += m.f }
     add('huevo', eggs); add('avena', avena); add('pollo', pollo); add('palta', palta)
     Object.entries(base).forEach(([k, q]) => add(k, q * s))
-    pollo = Math.max(0, pollo + (nut.protein - tot.p) / 0.31)
+    pollo = Math.max(0, pollo + (nut.protein - tot.p) / 0.225)
     palta = Math.max(0, palta + (nut.fat - tot.f) / 0.15)
     const cFromCarbs = Object.entries(base).reduce((a, [k, q]) => a + macrosOf(k, q * s).c, 0)
     s = Math.max(0.2, s * (1 + (nut.carbs - tot.c) / cFromCarbs))
