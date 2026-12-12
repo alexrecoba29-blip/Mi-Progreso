@@ -12,6 +12,7 @@ export const LEVELS = {
   principiante: { label: 'Principiante', range: [10, 12], rir: '2–3' },
   intermedio: { label: 'Intermedio', range: [14, 16], rir: '1–3' },
   avanzado: { label: 'Avanzado', range: [18, 20], rir: '0–2' },
+  rendimiento: { label: 'Avanzado / Alto Rendimiento', range: [18, 20], rir: '0–2' },
 }
 
 // Factor de actividad según días de entreno
@@ -19,7 +20,7 @@ const ACTIVITY = { 3: 1.375, 4: 1.465, 5: 1.55, 6: 1.725 }
 
 const round = (n) => Math.round(n)
 
-export function calcNutrition({ sexo, edad, peso, altura, grasa, dias, objetivo }) {
+export function calcNutrition({ sexo, edad, peso, altura, grasa, dias, objetivo, nivel }) {
   const hasBF = grasa !== '' && grasa != null && Number(grasa) >= 3 && Number(grasa) <= 60
   let bmr, method
   if (hasBF) {
@@ -40,6 +41,7 @@ export function calcNutrition({ sexo, edad, peso, altura, grasa, dias, objetivo 
     const high = sexo === 'hombre' ? 25 : 32
     if (Number(grasa) > high) pPerKg = Math.max(2.0, pPerKg - 0.3)
   }
+  if (nivel === 'rendimiento') pPerKg = 2.6 // máxima síntesis y recuperación
   const protein = round(peso * pPerKg)
   const fat = round((kcal * 0.25) / 9)
   const carbs = Math.max(0, round((kcal - protein * 4 - fat * 9) / 4))
@@ -127,8 +129,15 @@ export function calcTraining({ dias, nivel }) {
 }
 
 // ---------- WhatsApp ----------
+export const isPerformance = (form) => form.nivel === 'rendimiento'
+
+export const COACH_MESSAGE = 'Hola, soy entrenador/preparador y quiero información para trabajar como distribuidor de Fase Pro'
+export const buildCoachUrl = (number = WHATSAPP_NUMBER) => `https://wa.me/${number}?text=${encodeURIComponent(COACH_MESSAGE)}`
+
 export function buildWhatsAppUrl(form, nut, number = WHATSAPP_NUMBER) {
+  const tag = isPerformance(form) ? '[LEAD RENDIMIENTO]' : '[LEAD ESTÁNDAR]'
   const msg =
+    `${tag}\n` +
     `Hola, soy ${form.nombre.trim()} 👋\n` +
     `📱 Mi WhatsApp: ${form.whatsapp.trim()}\n` +
     `Acabo de usar la calculadora de Fase Pro.\n\n` +

@@ -1,4 +1,4 @@
-import { GOALS, LEVELS, REP_RANGES, buildWhatsAppUrl } from '../lib/calc.js'
+import { GOALS, LEVELS, REP_RANGES, buildWhatsAppUrl, isPerformance } from '../lib/calc.js'
 
 function Macro({ label, value, unit, color, pct }) {
   return (
@@ -110,6 +110,22 @@ export default function Results({ form, nut, plan, onReset }) {
           </div>
         </div>
       </section>
+
+      {isPerformance(form) && (
+        <section className="card relative overflow-hidden border-flame/40 p-5">
+          <div className="absolute -left-10 -top-10 h-36 w-36 rounded-full bg-flame/20 blur-3xl" />
+          <p className="relative text-xs font-bold uppercase tracking-widest text-flame">Alto rendimiento</p>
+          <h2 className="relative mt-1 text-xl font-black leading-tight">Protocolo de Recuperación y Soporte Avanzado</h2>
+          <p className="relative mt-2 text-sm text-white/60">
+            Con {nut.pPerKg} g/kg de proteína y {plan.range[0]}–{plan.range[1]} series semanales por grupo, la recuperación es lo que define tu progreso.
+            Armamos un stack de suplementación personalizado para tu fase, tu volumen y tu calendario.
+          </p>
+          <a href={url} target="_blank" rel="noopener noreferrer"
+            className="relative mt-4 block w-full rounded-xl bg-flame py-3.5 text-center text-sm font-black uppercase tracking-wide text-white transition active:scale-[.98]">
+            Consultar mi stack personalizado →
+          </a>
+        </section>
+      )}
 
       {/* CTA */}
       <section className="space-y-3">

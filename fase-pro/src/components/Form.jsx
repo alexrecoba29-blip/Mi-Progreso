@@ -147,7 +147,14 @@ export default function Form({ onSubmit }) {
           </Field>
 
           <Field label="Nivel de experiencia">
-            <Seg options={Object.entries(LEVELS).map(([k, v]) => [k, v.label])} value={f.nivel} onChange={set('nivel')} />
+            <Seg options={[['principiante', 'Principiante'], ['intermedio', 'Intermedio'], ['avanzado', 'Avanzado']]} value={f.nivel} onChange={set('nivel')} />
+            <button type="button" onClick={() => set('nivel')('rendimiento')}
+              className={`mt-2 flex w-full items-center justify-between rounded-xl border px-4 py-3.5 text-left transition active:scale-[.98] ${
+                f.nivel === 'rendimiento' ? 'border-flame bg-flame/10' : 'border-white/10 bg-ink-900'
+              }`}>
+              <span className="font-bold">Avanzado / Alto Rendimiento</span>
+              <span className={`text-xs font-bold ${f.nivel === 'rendimiento' ? 'text-flame' : 'text-white/40'}`}>2.6 g/kg</span>
+            </button>
           </Field>
 
           <Field label="Días para entrenar">

@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import Form from './components/Form.jsx'
+import Coach from './components/Coach.jsx'
 import Results from './components/Results.jsx'
 import { calcNutrition, calcTraining } from './lib/calc.js'
 
 export default function App() {
   const [result, setResult] = useState(null)
+  const [coach, setCoach] = useState(false)
 
   const handleSubmit = (form) => {
     const data = {
@@ -23,9 +25,9 @@ export default function App() {
           <div className="grid h-8 w-8 place-items-center rounded-lg bg-volt text-sm font-black text-ink-950">F</div>
           <span className="text-lg font-black tracking-tight">FASE <span className="text-volt">PRO</span></span>
         </div>
-        <span className="rounded-full border border-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-white/50">
-          Plan en 30 s
-        </span>
+        <button onClick={() => setCoach(true)} className="rounded-full border border-white/15 px-3 py-1.5 text-[11px] font-semibold text-white/60 transition hover:border-volt hover:text-volt">
+          ¿Eres Coach? <span className="text-volt">Trabaja con Fase Pro</span>
+        </button>
       </header>
       <main className="relative mx-auto max-w-xl px-5 pb-16 pt-6">
         {result ? (
@@ -34,6 +36,7 @@ export default function App() {
           <Form onSubmit={handleSubmit} />
         )}
       </main>
+      {coach && <Coach onClose={() => setCoach(false)} />}
     </div>
   )
 }
