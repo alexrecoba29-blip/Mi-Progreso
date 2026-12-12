@@ -1,5 +1,5 @@
 import { jsPDF } from 'jspdf'
-import { GOALS, LEVELS } from './calc.js'
+import { GOALS, LEVELS, WHATSAPP_NUMBER } from './calc.js'
 
 const LIME = [120, 170, 0]
 const DARK = [20, 24, 32]
@@ -12,7 +12,7 @@ function buildPlanPdf({ form, nut, routine, menu }) {
 
   const space = (h) => { if (y + h > 285) { doc.addPage(); y = M } }
   const text = (t, x, size = 10, style = 'normal', color = DARK) => {
-    doc.setFont('helvetica', style); doc.setFontSize(size); doc.setTextColor(...color); doc.text(String(t), x, y)
+    doc.setFont('helvetica', style); doc.setFontSize(size); doc.setTextColor(...color); doc.text(String(t).replace(/[–—]/g, '-'), x, y)
   }
   const h2 = (t) => {
     space(14); y += 4
@@ -59,7 +59,7 @@ function buildPlanPdf({ form, nut, routine, menu }) {
   })
   row(['Total del dia', `${menu.total.kcal} kcal`, `Proteina ${menu.total.p}g | Carbos ${menu.total.c}g | Grasas ${menu.total.f}g`], [66, 24, 88], { bold: true, color: LIME })
   text('Todos los pesos de carnes y cereales estan en peso cocido (la avena se pesa cruda).', M, 8, 'normal', GREY); y += 3.5
-  text('Puedes intercambiar arroz, papa y camote entre si por el mismo peso.', M, 8, 'normal', GREY); y += 4
+  text('Si reemplazas arroz cocido por papa o camote cocido, aumenta un 40% el peso para mantener los mismos carbohidratos.', M, 8, 'normal', GREY); y += 4
 
   // Rutina
   h2('Rutina semanal')
@@ -77,7 +77,29 @@ function buildPlanPdf({ form, nut, routine, menu }) {
   })
   space(18)
   text('Lleva cada serie a 1-3 repeticiones del fallo (RIR segun nivel). Sube peso o repeticiones cuando completes el rango alto.', M, 8, 'normal', GREY); y += 5
-  text('Calentamiento: 2 series ligeras de aproximacion antes del primer ejercicio de cada grupo.', M, 8, 'normal', GREY)
+  text('Calentamiento: 2 series ligeras de aproximacion antes del primer ejercicio de cada grupo.', M, 8, 'normal', GREY); y += 8
+
+  // Recuadro de suplementación
+  space(46)
+  const bh = 40
+  doc.setFillColor(246, 249, 238); doc.setDrawColor(190, 215, 120); doc.roundedRect(M, y, CW, bh, 2.5, 2.5, 'FD')
+  doc.setFillColor(...LIME); doc.rect(M, y + 4, 1.6, 7, 'F')
+  y += 9; text('Optimizacion y Suplementacion Fase Pro', M + 6, 11.5, 'bold'); y += 6
+  ;[
+    'Proteina de suero: practica para completar tu proteina o sustituir una comida solida cuando no puedes cocinar.',
+    'Creatina: apoyo probado para fuerza, rendimiento y recuperacion entre sesiones.',
+    'Soporte pre-entreno / ergogenico personalizado segun tu fase, tu horario y tu tolerancia.',
+  ].forEach((t) => {
+    const lines = doc.splitTextToSize(t, CW - 14)
+    doc.setFillColor(...LIME); doc.circle(M + 7, y - 1, 0.8, 'F')
+    lines.forEach((l) => { text(l, M + 10, 8.8, 'normal', DARK); y += 4.2 })
+  })
+  y += 1.5
+  text('Armamos tu stack personalizado por WhatsApp: ', M + 6, 9, 'bold', DARK)
+  const tw = doc.getTextWidth('Armamos tu stack personalizado por WhatsApp: ')
+  doc.setTextColor(...LIME); doc.setFont('helvetica', 'bold')
+  doc.textWithLink(`+${WHATSAPP_NUMBER.replace(/^(\d{2})(\d{3})(\d{3})(\d{3})$/, '$1 $2 $3 $4')}`, M + 6 + tw, y, { url: `https://wa.me/${WHATSAPP_NUMBER}` })
+  y += 8
 
   const pages = doc.getNumberOfPages()
   for (let p = 1; p <= pages; p++) {

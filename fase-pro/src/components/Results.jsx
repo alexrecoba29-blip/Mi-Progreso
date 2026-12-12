@@ -165,7 +165,7 @@ export default function Results({ form, nut, plan, onReset }) {
           </div>
         ))}
         <p className="text-xs text-white/40">
-          Total: {menu.total.kcal} kcal · Proteína: {menu.total.p}g · Carbos: {menu.total.c}g · Grasas: {menu.total.f}g. Arroz, papa y camote son intercambiables por el mismo peso.
+          Total: {menu.total.kcal} kcal · Proteína: {menu.total.p}g · Carbos: {menu.total.c}g · Grasas: {menu.total.f}g. Si reemplazas arroz cocido por papa o camote cocido, aumenta un 40% el peso para mantener los mismos carbohidratos.
         </p>
       </section>
 
