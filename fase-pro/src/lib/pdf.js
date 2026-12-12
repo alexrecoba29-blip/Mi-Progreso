@@ -1,5 +1,6 @@
 import { jsPDF } from 'jspdf'
-import { GOALS, LEVELS, WHATSAPP_NUMBER } from './calc.js'
+import { GOALS, LEVELS, MOLESTIAS, WHATSAPP_NUMBER } from './calc.js'
+import { EXCHANGES } from './plan.js'
 
 const LIME = [120, 170, 0]
 const DARK = [20, 24, 32]
@@ -61,8 +62,21 @@ function buildPlanPdf({ form, nut, routine, menu }) {
   text('Carnes y avena se pesan en crudo; arroz, papa y camote se pesan ya cocidos.', M, 8, 'normal', GREY); y += 3.5
   text('Si reemplazas arroz cocido por papa o camote cocido, aumenta un 25% el peso para mantener los mismos carbohidratos.', M, 8, 'normal', GREY); y += 4
 
+  // Tabla de intercambios
+  space(14 + EXCHANGES.length * 12); y += 3
+  doc.setFillColor(238, 241, 246); doc.rect(M, y - 4.2, CW, 6.4, 'F')
+  text('Tabla de Intercambios', M + 1.5, 9.5, 'bold'); text('(para variar sin cambiar tus macros)', M + 1.5 + doc.getTextWidth('Tabla de Intercambios') * 1.12 + 2, 8.5, 'normal', GREY); y += 6.4
+  EXCHANGES.forEach((e) => {
+    space(14)
+    text(e.base, M + 1.5, 9, 'bold', LIME); y += 4.6
+    doc.splitTextToSize('= ' + e.options.join('  |  '), CW - 6).forEach((ln) => { text(ln, M + 3, 8.8); y += 4.2 })
+    y += 1.2
+  })
+
   // Rutina
+  space(45)
   h2('Rutina semanal')
+  if (form.molestia && form.molestia !== 'ninguna') { text(`Rutina adaptada por molestia: ${MOLESTIAS[form.molestia]}.`, M, 8.5, 'bold', [170, 110, 0]); y += 5 }
   routine.forEach((d, i) => {
     space(18); y += 2
     doc.setFillColor(...DARK); doc.rect(M, y - 4.5, CW, 6.5, 'F')

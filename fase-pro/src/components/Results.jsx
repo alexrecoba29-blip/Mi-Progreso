@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
-import { GOALS, LEVELS, REP_RANGES, buildWhatsAppUrl, isPerformance } from '../lib/calc.js'
-import { buildRoutine, buildMeals } from '../lib/plan.js'
+import { GOALS, LEVELS, MOLESTIAS, REP_RANGES, buildWhatsAppUrl, isPerformance } from '../lib/calc.js'
+import { buildRoutine, buildMeals, EXCHANGES } from '../lib/plan.js'
 import { downloadPlanPdf } from '../lib/pdf.js'
 
 function Macro({ label, value, unit, color, pct }) {
@@ -21,7 +21,7 @@ export default function Results({ form, nut, plan, onReset }) {
   const pct = (g, k) => Math.round((g * k * 100) / nut.kcal)
   const url = buildWhatsAppUrl(form, nut)
   const first = form.nombre.trim().split(' ')[0]
-  const routine = useMemo(() => buildRoutine(plan), [plan])
+  const routine = useMemo(() => buildRoutine(plan, form.molestia), [plan, form.molestia])
   const menu = useMemo(() => buildMeals(nut), [nut])
 
   return (
@@ -86,6 +86,9 @@ export default function Results({ form, nut, plan, onReset }) {
 
         <div className="space-y-2">
           <p className="text-sm font-bold">Rutina día por día</p>
+          {form.molestia !== 'ninguna' && (
+            <p className="text-xs text-gold">Rutina adaptada por molestia: {MOLESTIAS[form.molestia]}.</p>
+          )}
           {routine.map((d, i) => (
             <details key={d.name} open={i === 0} className="card group overflow-hidden">
               <summary className="flex cursor-pointer list-none items-center justify-between p-4">
@@ -164,6 +167,17 @@ export default function Results({ form, nut, plan, onReset }) {
             <p className="mt-2 border-t border-white/5 pt-2 text-xs text-white/40">Proteína: {m.p}g · Carbos: {m.c}g · Grasas: {m.f}g</p>
           </div>
         ))}
+        <div className="card overflow-hidden">
+          <p className="border-b border-white/5 bg-white/5 px-4 py-2.5 text-sm font-bold">
+            Tabla de Intercambios <span className="font-normal text-white/50">(para variar sin cambiar tus macros)</span>
+          </p>
+          {EXCHANGES.map((e) => (
+            <div key={e.base} className="border-b border-white/5 px-4 py-3 last:border-0">
+              <p className="text-sm font-bold text-volt">{e.base}</p>
+              <p className="mt-0.5 text-sm text-white/70">= {e.options.join('  |  ')}</p>
+            </div>
+          ))}
+        </div>
         <p className="text-xs text-white/40">
           Total: {menu.total.kcal} kcal · Proteína: {menu.total.p}g · Carbos: {menu.total.c}g · Grasas: {menu.total.f}g. Si reemplazas arroz cocido por papa o camote cocido, aumenta un 25% el peso para mantener los mismos carbohidratos.
         </p>

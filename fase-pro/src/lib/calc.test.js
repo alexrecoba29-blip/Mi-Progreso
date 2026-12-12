@@ -63,4 +63,24 @@ for (const [sexo, peso, altura, edad, ob, dias] of [['hombre', 80, 180, 30, 'gan
   const dev = (a, b) => Math.abs(a - b) / b
   assert.ok(dev(total.p, nn.protein) < 0.06 && dev(total.c, nn.carbs) < 0.08 && dev(total.f, nn.fat) < 0.12, JSON.stringify({ nn, total }))
 }
+const names = (rt) => rt.flatMap((d) => d.groups.flatMap((g) => g.exercises.map((e) => e.name)))
+const banned = {
+  hombro: ['Press banca con barra', 'Press inclinado con barra', 'Press militar con barra', 'Press cerrado o fondos', 'Press en máquina o fondos'],
+  lumbar: ['Sentadilla con barra', 'Sentadilla hack o frontal', 'Peso muerto rumano', 'Peso muerto rumano con mancuernas'],
+  rodilla: ['Sentadilla con barra', 'Sentadilla hack o frontal', 'Zancadas caminando'],
+}
+for (const [mol, list] of Object.entries(banned)) for (const d of [3, 4, 5, 6]) {
+  const tp = calcTraining({ dias: d, nivel: 'intermedio' })
+  const rt = buildRoutine(tp, mol)
+  const all = names(rt)
+  for (const b of list) assert.ok(!all.includes(b), `${mol} ${d}d contiene ${b}`)
+  for (const day of rt) for (const g of day.groups) assert.equal(g.exercises.reduce((a, e) => a + e.sets, 0), g.sets)
+}
+assert.ok(names(buildRoutine(calcTraining({ dias: 4, nivel: 'intermedio' }), 'hombro')).includes('Press de pecho en máquina'))
+assert.ok(names(buildRoutine(calcTraining({ dias: 4, nivel: 'intermedio' }), 'lumbar')).includes('Prensa de piernas'))
+assert.ok(names(buildRoutine(calcTraining({ dias: 4, nivel: 'intermedio' }), 'rodilla')).includes('Hip thrust con barra'))
+assert.ok(names(buildRoutine(calcTraining({ dias: 4, nivel: 'intermedio' }))).includes('Press banca con barra'))
+const wa = (m) => decodeURIComponent(buildWhatsAppUrl({ nombre: 'A', whatsapp: '1', objetivo: 'ganar', dias: 5, nivel: 'intermedio', molestia: m }, r))
+assert.ok(wa('rodilla').includes('Molestia articular: Rodilla'))
+assert.ok(!wa('ninguna').includes('Molestia'))
 console.log('OK plan')

@@ -8,6 +8,8 @@ export const GOALS = {
   ganar: { label: 'Ganar masa muscular', short: 'Ganar masa', factor: 1.12, protein: 2.2, tag: '+12% kcal' },
 }
 
+export const MOLESTIAS = { ninguna: 'Ninguna', hombro: 'Hombro', lumbar: 'Zona lumbar', rodilla: 'Rodilla' }
+
 export const LEVELS = {
   // deficit = déficit calórico en "Perder grasa"; protein = g/kg; fatPct = % de kcal en grasas
   principiante: { label: 'Principiante', range: [10, 12], rir: '2–3', deficit: 0.22, protein: 2.0, fatPct: 0.25 },
@@ -169,6 +171,7 @@ export function buildWhatsAppUrl(form, nut, number = WHATSAPP_NUMBER) {
     `🥩 Proteína: ${nut.protein} g\n` +
     `🍚 Carbohidratos: ${nut.carbs} g\n` +
     `🥑 Grasas: ${nut.fat} g\n` +
+    (form.molestia && form.molestia !== 'ninguna' ? `🩹 Molestia articular: ${MOLESTIAS[form.molestia]}\n` : '') +
     `📅 Entreno: ${form.dias} días/semana (${LEVELS[form.nivel].label})\n\n` +
     `Quiero recibir asesoría y suplementación personalizada.`
   return `https://wa.me/${number}?text=${encodeURIComponent(msg)}`

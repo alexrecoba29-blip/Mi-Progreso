@@ -40,6 +40,38 @@ const EXERCISES = {
   ],
 }
 
+// Sustituciones por molestia articular: nombre original → [reemplazo, tipo]
+const SWAPS = {
+  hombro: {
+    'Press banca con barra': ['Press de pecho en máquina', S],
+    'Press inclinado con barra': ['Press inclinado en máquina', S],
+    'Press militar con barra': ['Press con mancuernas (agarre neutro)', S],
+    'Press en máquina o fondos': ['Press de pecho en máquina', S],
+    'Press cerrado o fondos': ['Press francés con mancuernas (agarre neutro)', S],
+    'Elevaciones laterales': ['Elevaciones laterales en polea', I],
+  },
+  lumbar: {
+    'Sentadilla con barra': ['Prensa de piernas', S],
+    'Sentadilla hack o frontal': ['Prensa de piernas', S],
+    'Peso muerto rumano': ['Curl femoral tumbado', I],
+    'Peso muerto rumano con mancuernas': ['Curl femoral sentado', I],
+  },
+  rodilla: {
+    'Sentadilla con barra': ['Hip thrust con barra', H],
+    'Sentadilla hack o frontal': ['Hip thrust con barra', H],
+    'Zancadas caminando': ['Extensión de cuádriceps (controlada)', I],
+  },
+}
+
+function adapt(list, molestia) {
+  const map = SWAPS[molestia]
+  if (!map) return list
+  const seen = new Set()
+  return list
+    .map(([name, t]) => map[name] || [name, t])
+    .filter(([name]) => (seen.has(name) ? false : seen.add(name)))
+}
+
 function distribute(total, n) {
   const base = Math.floor(total / n)
   const extra = total - base * n
@@ -47,14 +79,14 @@ function distribute(total, n) {
 }
 
 // Añade `exercises` a cada grupo de cada día del plan de calcTraining
-export function buildRoutine(plan) {
+export function buildRoutine(plan, molestia = 'ninguna') {
   const seen = {}
   return plan.days.map((day) => ({
     ...day,
     groups: day.groups.map((g) => {
       const occ = seen[g.key] || 0
       seen[g.key] = occ + 1
-      const list = EXERCISES[g.key][occ % 2]
+      const list = adapt(EXERCISES[g.key][occ % 2], molestia)
       const n = Math.min(list.length, Math.max(1, Math.ceil(g.sets / 4)))
       const sets = distribute(g.sets, n)
       return {
@@ -83,6 +115,12 @@ const macrosOf = (key, qty) => {
   const k = key === 'huevo' ? qty : qty / 100
   return { p: m.p * k, c: m.c * k, f: m.f * k }
 }
+
+export const EXCHANGES = [
+  { base: '100 g de pechuga de pollo (cruda)', options: ['100 g de carne magra de res (cruda)', '120 g de pescado blanco (crudo)', '1 lata de atún al agua escurrida', '1 scoop de proteína whey'] },
+  { base: '100 g de arroz blanco (cocido)', options: ['125 g de papa o camote (cocido)', '90 g de fideos/pasta (cocida)', '35 g de avena (cruda)'] },
+  { base: '30 g de palta', options: ['5 ml (1 cdta) de aceite de oliva', '10 g de maní o almendras', '1 huevo entero extra'] },
+]
 
 export function buildMeals(nut) {
   const eggs = Math.min(6, Math.max(3, Math.round(nut.kcal / 700)))

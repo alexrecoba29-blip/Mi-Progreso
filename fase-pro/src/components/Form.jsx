@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { GOALS, LEVELS } from '../lib/calc.js'
+import { GOALS, LEVELS, MOLESTIAS } from '../lib/calc.js'
 
 const initial = {
   nombre: '', whatsapp: '', sexo: 'hombre', edad: '', peso: '', altura: '',
-  grasa: '', nivel: 'principiante', dias: 4, objetivo: 'perder',
+  grasa: '', nivel: 'principiante', dias: 4, objetivo: 'perder', molestia: 'ninguna',
 }
 
 const BF_GUIDE = {
@@ -23,9 +23,9 @@ const BF_GUIDE = {
   ],
 }
 
-function Seg({ options, value, onChange }) {
+function Seg({ options, value, onChange, cols }) {
   return (
-    <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0,1fr))` }}>
+    <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${cols || options.length}, minmax(0,1fr))` }}>
       {options.map(([v, label]) => (
         <button
           type="button" key={v} onClick={() => onChange(v)}
@@ -159,6 +159,10 @@ export default function Form({ onSubmit }) {
 
           <Field label="Días para entrenar">
             <Seg options={[3, 4, 5, 6].map((d) => [d, `${d}`])} value={f.dias} onChange={(v) => set('dias')(v)} />
+          </Field>
+
+          <Field label="¿Molestia articular actual? (opcional)">
+            <Seg cols={2} options={Object.entries(MOLESTIAS)} value={f.molestia} onChange={set('molestia')} />
           </Field>
 
           <Field label="Objetivo">
