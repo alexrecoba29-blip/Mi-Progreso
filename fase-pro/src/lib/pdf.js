@@ -5,7 +5,7 @@ const LIME = [120, 170, 0]
 const DARK = [20, 24, 32]
 const GREY = [110, 115, 125]
 
-export function downloadPlanPdf({ form, nut, routine, menu }) {
+function buildPlanPdf({ form, nut, routine, menu }) {
   const doc = new jsPDF({ unit: 'mm', format: 'a4' })
   const W = 210, M = 16, CW = W - M * 2
   let y = M
@@ -83,5 +83,20 @@ export function downloadPlanPdf({ form, nut, routine, menu }) {
     doc.setPage(p); doc.setFontSize(7.5); doc.setTextColor(...GREY)
     doc.text(`Fase Pro  -  Pagina ${p}/${pages}`, W / 2, 292, { align: 'center' })
   }
-  doc.save(`Plan-FasePro-${form.nombre.trim().split(' ')[0] || 'Atleta'}.pdf`)
+  const filename = `Plan-FasePro-${form.nombre.trim().split(' ')[0] || 'Atleta'}.pdf`
+  return { filename, blob: doc.output('blob'), doc }
+}
+
+// Descarga: usa la capacidad `downloads` si la página corre dentro del visor de artefactos; si no, descarga normal.
+export async function downloadPlanPdf(args) {
+  const { filename, blob, doc } = buildPlanPdf(args)
+  try {
+    const d = window.claude?.use ? await window.claude.use('downloads') : null
+    if (d) {
+      try { await d.save({ filename, data: blob }) }
+      catch { await d.save({ filename, data: new Uint8Array(await blob.arrayBuffer()) }) }
+      return
+    }
+  } catch (e) { console.warn(e) }
+  doc.save(filename)
 }
