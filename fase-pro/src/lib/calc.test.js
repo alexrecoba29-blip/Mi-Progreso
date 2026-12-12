@@ -115,3 +115,15 @@ assert.ok(!/[ \n#"]/.test(u2.split('?text=')[1]), 'texto sin codificar')
 assert.ok(decodeURIComponent(u2.split('?text=')[1]).includes(nasty))
 assert.equal(buildCoachUrl(), 'https://wa.me/51938816765?text=' + encodeURIComponent(COACH_MESSAGE))
 console.log('OK plan')
+
+// ---- leads (Google Sheets) ----
+import { sendLead } from './leads.js'
+const calls = []
+globalThis.fetch = (url, opts) => { calls.push([url, opts]); return Promise.resolve({}) }
+assert.equal(await sendLead({ nombre: ' Ana ', whatsapp: ' 999 ', objetivo: 'perder', nivel: 'rendimiento', molestia: 'rodilla' }, ''), false)
+assert.equal(calls.length, 0)
+assert.equal(await sendLead({ nombre: ' Ana ', whatsapp: ' 999 ', objetivo: 'perder', nivel: 'rendimiento', molestia: 'rodilla' }, 'https://script.google.com/macros/s/X/exec'), true)
+assert.deepEqual(JSON.parse(calls[0][1].body), { nombre: 'Ana', whatsapp: '999', objetivo: 'Perder grasa', nivel: 'Avanzado / Alto Rendimiento', molestia: 'Rodilla' })
+globalThis.fetch = () => Promise.reject(new Error('offline'))
+assert.equal(await sendLead({ nombre: 'A', whatsapp: '1', objetivo: 'ganar', nivel: 'intermedio' }, 'https://x/exec'), false)
+console.log('OK leads')

@@ -3,12 +3,14 @@ import Form from './components/Form.jsx'
 import Coach from './components/Coach.jsx'
 import Results from './components/Results.jsx'
 import { calcNutrition, calcTraining } from './lib/calc.js'
+import { sendLead } from './lib/leads.js'
 
 export default function App() {
   const [result, setResult] = useState(null)
   const [coach, setCoach] = useState(false)
 
   const handleSubmit = (form) => {
+    sendLead(form)
     const data = {
       sexo: form.sexo, edad: +form.edad, peso: +form.peso, altura: +form.altura,
       grasa: form.grasa, dias: +form.dias, objetivo: form.objetivo, nivel: form.nivel,
