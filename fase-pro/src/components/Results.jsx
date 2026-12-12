@@ -1,0 +1,127 @@
+import { GOALS, LEVELS, REP_RANGES, buildWhatsAppUrl } from '../lib/calc.js'
+
+function Macro({ label, value, unit, color, pct }) {
+  return (
+    <div className="card relative overflow-hidden p-4">
+      <div className="absolute inset-x-0 bottom-0 h-1" style={{ background: color, opacity: 0.8 }} />
+      <p className="text-[11px] font-bold uppercase tracking-wider text-white/50">{label}</p>
+      <p className="mt-1 text-3xl font-black leading-none" style={{ color }}>
+        {value}<span className="ml-0.5 text-sm font-bold text-white/50">{unit}</span>
+      </p>
+      <p className="mt-1.5 text-xs text-white/40">{pct}% de las kcal</p>
+    </div>
+  )
+}
+
+export default function Results({ form, nut, plan, onReset }) {
+  const goal = GOALS[form.objetivo]
+  const pct = (g, k) => Math.round((g * k * 100) / nut.kcal)
+  const url = buildWhatsAppUrl(form, nut)
+  const first = form.nombre.trim().split(' ')[0]
+
+  return (
+    <div className="rise space-y-6">
+      <div>
+        <p className="text-sm font-bold uppercase tracking-wider text-volt">Plan listo</p>
+        <h1 className="text-3xl font-black leading-tight tracking-tight">{first}, este es tu punto de partida.</h1>
+        <div className="mt-3 flex flex-wrap gap-2 text-xs font-bold">
+          <span className="rounded-full bg-volt/15 px-3 py-1 text-volt">{goal.label}</span>
+          <span className="rounded-full bg-white/10 px-3 py-1 text-white/70">{LEVELS[form.nivel].label}</span>
+          <span className="rounded-full bg-white/10 px-3 py-1 text-white/70">{form.dias} días/sem</span>
+        </div>
+      </div>
+
+      {/* Nutrición */}
+      <section className="space-y-3">
+        <h2 className="text-xs font-bold uppercase tracking-widest text-white/40">Nutrición diaria</h2>
+        <div className="card relative overflow-hidden border-volt/30 p-5">
+          <div className="absolute -right-10 -top-10 h-36 w-36 rounded-full bg-volt/20 blur-3xl" />
+          <p className="text-xs font-bold uppercase tracking-wider text-white/50">Calorías</p>
+          <p className="text-6xl font-black leading-none tracking-tight text-volt">
+            {nut.kcal.toLocaleString('es')}<span className="ml-1 text-lg font-bold text-white/50">kcal</span>
+          </p>
+          <p className="mt-2 text-xs text-white/40">
+            Mantenimiento ≈ {nut.tdee.toLocaleString('es')} kcal · {goal.tag} · {nut.method}
+          </p>
+        </div>
+        <div className="grid grid-cols-3 gap-3">
+          <Macro label="Proteína" value={nut.protein} unit="g" color="#ff5a36" pct={pct(nut.protein, 4)} />
+          <Macro label="Carbos" value={nut.carbs} unit="g" color="#38d4ff" pct={pct(nut.carbs, 4)} />
+          <Macro label="Grasas" value={nut.fat} unit="g" color="#ffc83d" pct={pct(nut.fat, 9)} />
+        </div>
+        <p className="text-xs text-white/40">Proteína a {nut.pPerKg} g/kg · Grasas al 25% de las kcal · Carbos = el resto.</p>
+      </section>
+
+      {/* Entrenamiento */}
+      <section className="space-y-3">
+        <h2 className="text-xs font-bold uppercase tracking-widest text-white/40">Entrenamiento semanal</h2>
+        <div className="card p-5">
+          <p className="text-xl font-black">{plan.splitName}</p>
+          <p className="text-sm text-white/50">
+            {plan.range[0]}–{plan.range[1]} series semanales por grupo · cerca del fallo (RIR {plan.rir})
+          </p>
+          <div className="mt-4 space-y-2.5">
+            {plan.days.map((d, i) => (
+              <div key={d.name} className="rounded-xl border border-white/5 bg-ink-900 p-3">
+                <div className="mb-2 flex items-center justify-between">
+                  <span className="font-bold"><span className="mr-2 text-volt">D{i + 1}</span>{d.name}</span>
+                  <span className="text-xs text-white/40">{d.total} series</span>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {d.groups.map((g) => (
+                    <span key={g.key} className="rounded-lg bg-white/5 px-2.5 py-1 text-xs text-white/80">
+                      {g.name} <b className="text-volt">{g.sets}</b>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="card p-5">
+          <p className="mb-3 text-sm font-bold">Series por semana y grupo muscular</p>
+          <div className="space-y-2">
+            {plan.weekly.map((w) => (
+              <div key={w.key} className="flex items-center gap-3 text-sm">
+                <span className="w-32 shrink-0 text-white/70">{w.name}</span>
+                <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/10">
+                  <div className="h-full rounded-full bg-volt" style={{ width: `${Math.min(100, (w.sets / 24) * 100)}%` }} />
+                </div>
+                <span className="w-12 text-right font-bold">{w.sets}</span>
+                <span className="w-8 text-right text-xs text-white/35">{w.freq}×</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="card p-5">
+          <p className="mb-3 text-sm font-bold">Rangos de repeticiones</p>
+          <div className="space-y-3">
+            {REP_RANGES.map((r) => (
+              <div key={r.tipo} className="flex items-center gap-4">
+                <div className="grid h-12 w-16 shrink-0 place-items-center rounded-xl bg-volt/10 text-lg font-black text-volt">{r.reps}</div>
+                <div className="min-w-0">
+                  <p className="text-sm font-bold">{r.tipo} <span className="font-normal text-white/40">· {r.rest}</span></p>
+                  <p className="truncate text-xs text-white/50">{r.ej}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* CTA */}
+      <section className="space-y-3">
+        <a href={url} target="_blank" rel="noopener noreferrer"
+          className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#25d366] px-5 py-5 text-center text-base font-black leading-tight text-ink-950 shadow-xl shadow-[#25d366]/25 transition active:scale-[.98]">
+          <span className="text-2xl">💬</span>
+          Recibir asesoría y suplementación personalizada por WhatsApp
+        </a>
+        <button onClick={onReset} className="w-full py-3 text-sm font-semibold text-white/40 hover:text-white/70">
+          ↺ Recalcular
+        </button>
+      </section>
+    </div>
+  )
+}

@@ -1,0 +1,142 @@
+// Motor determinista de Fase Pro — todo corre en el navegador, sin IA ni red.
+
+export const WHATSAPP_NUMBER = '51999999999' // ← reemplaza por tu número (código país + número, sin + ni espacios)
+
+export const GOALS = {
+  perder: { label: 'Perder grasa', short: 'Perder grasa', factor: 0.8, protein: 2.4, tag: '−20% kcal' },
+  mantener: { label: 'Mantenimiento', short: 'Mantenimiento', factor: 1.0, protein: 2.0, tag: '= kcal' },
+  ganar: { label: 'Ganar masa muscular', short: 'Ganar masa', factor: 1.12, protein: 2.2, tag: '+12% kcal' },
+}
+
+export const LEVELS = {
+  principiante: { label: 'Principiante', range: [10, 12], rir: '2–3' },
+  intermedio: { label: 'Intermedio', range: [14, 16], rir: '1–3' },
+  avanzado: { label: 'Avanzado', range: [18, 20], rir: '0–2' },
+}
+
+// Factor de actividad según días de entreno
+const ACTIVITY = { 3: 1.375, 4: 1.465, 5: 1.55, 6: 1.725 }
+
+const round = (n) => Math.round(n)
+
+export function calcNutrition({ sexo, edad, peso, altura, grasa, dias, objetivo }) {
+  const hasBF = grasa !== '' && grasa != null && Number(grasa) >= 3 && Number(grasa) <= 60
+  let bmr, method
+  if (hasBF) {
+    const lbm = peso * (1 - Number(grasa) / 100)
+    bmr = 370 + 21.6 * lbm // Katch-McArdle
+    method = 'Katch-McArdle'
+  } else {
+    bmr = 10 * peso + 6.25 * altura - 5 * edad + (sexo === 'hombre' ? 5 : -161) // Mifflin-St Jeor
+    method = 'Mifflin-St Jeor'
+  }
+  const tdee = bmr * ACTIVITY[dias]
+  const goal = GOALS[objetivo]
+  const kcal = round(tdee * goal.factor)
+
+  // Proteína 2.0–2.4 g/kg según objetivo y % de grasa
+  let pPerKg = goal.protein
+  if (hasBF) {
+    const high = sexo === 'hombre' ? 25 : 32
+    if (Number(grasa) > high) pPerKg = Math.max(2.0, pPerKg - 0.3)
+  }
+  const protein = round(peso * pPerKg)
+  const fat = round((kcal * 0.25) / 9)
+  const carbs = Math.max(0, round((kcal - protein * 4 - fat * 9) / 4))
+
+  return { method, bmr: round(bmr), tdee: round(tdee), kcal, protein, fat, carbs, pPerKg: Number(pPerKg.toFixed(1)) }
+}
+
+// ---------- Entrenamiento ----------
+const G = {
+  pecho: 'Pecho', espalda: 'Espalda', hombros: 'Hombros', biceps: 'Bíceps', triceps: 'Tríceps',
+  quads: 'Cuádriceps', isquios: 'Isquios / Glúteos', gemelos: 'Pantorrillas',
+}
+const ALL = Object.keys(G)
+
+const SPLITS = {
+  3: {
+    name: 'Full Body ×3',
+    days: [
+      { name: 'Full Body A', groups: ['pecho', 'espalda', 'quads', 'isquios', 'hombros', 'biceps'] },
+      { name: 'Full Body B', groups: ['pecho', 'espalda', 'quads', 'isquios', 'triceps', 'gemelos'] },
+      { name: 'Full Body C', groups: ALL },
+    ],
+  },
+  4: {
+    name: 'Torso / Pierna ×2',
+    days: [
+      { name: 'Torso A', groups: ['pecho', 'espalda', 'hombros', 'biceps', 'triceps'] },
+      { name: 'Pierna A', groups: ['quads', 'isquios', 'gemelos'] },
+      { name: 'Torso B', groups: ['pecho', 'espalda', 'hombros', 'biceps', 'triceps'] },
+      { name: 'Pierna B', groups: ['quads', 'isquios', 'gemelos'] },
+    ],
+  },
+  5: {
+    name: 'Torso / Pierna + Push / Pull / Legs',
+    days: [
+      { name: 'Torso', groups: ['pecho', 'espalda', 'hombros', 'biceps', 'triceps'] },
+      { name: 'Pierna', groups: ['quads', 'isquios', 'gemelos'] },
+      { name: 'Push', groups: ['pecho', 'hombros', 'triceps'] },
+      { name: 'Pull', groups: ['espalda', 'biceps'] },
+      { name: 'Legs', groups: ['quads', 'isquios', 'gemelos'] },
+    ],
+  },
+  6: {
+    name: 'Push / Pull / Legs ×2',
+    days: [
+      { name: 'Push A', groups: ['pecho', 'hombros', 'triceps'] },
+      { name: 'Pull A', groups: ['espalda', 'biceps'] },
+      { name: 'Legs A', groups: ['quads', 'isquios', 'gemelos'] },
+      { name: 'Push B', groups: ['pecho', 'hombros', 'triceps'] },
+      { name: 'Pull B', groups: ['espalda', 'biceps'] },
+      { name: 'Legs B', groups: ['quads', 'isquios', 'gemelos'] },
+    ],
+  },
+}
+
+export const REP_RANGES = [
+  { tipo: 'Compuestos pesados', reps: '5–8', rest: '2–3 min', ej: 'Sentadilla, press banca, peso muerto rumano' },
+  { tipo: 'Compuestos secundarios', reps: '8–12', rest: '90 s – 2 min', ej: 'Prensa, remo, press inclinado, dominadas' },
+  { tipo: 'Aislamiento', reps: '12–20', rest: '60–90 s', ej: 'Curl, extensiones, laterales, gemelos' },
+]
+
+export function calcTraining({ dias, nivel }) {
+  const split = SPLITS[dias]
+  const [lo, hi] = LEVELS[nivel].range
+  const target = (lo + hi) / 2
+
+  const freq = {}
+  split.days.forEach((d) => d.groups.forEach((g) => (freq[g] = (freq[g] || 0) + 1)))
+
+  const days = split.days.map((d) => ({
+    name: d.name,
+    groups: d.groups.map((g) => ({ key: g, name: G[g], sets: Math.max(2, round(target / freq[g])) })),
+  }))
+  days.forEach((d) => (d.total = d.groups.reduce((a, g) => a + g.sets, 0)))
+
+  const weekly = ALL.map((g) => ({
+    key: g,
+    name: G[g],
+    freq: freq[g],
+    range: `${lo}–${hi}`,
+    sets: days.reduce((a, d) => a + (d.groups.find((x) => x.key === g)?.sets || 0), 0),
+  }))
+
+  return { splitName: split.name, days, weekly, range: [lo, hi], rir: LEVELS[nivel].rir }
+}
+
+// ---------- WhatsApp ----------
+export function buildWhatsAppUrl(form, nut, number = WHATSAPP_NUMBER) {
+  const msg =
+    `Hola, soy ${form.nombre.trim()} 👋\n` +
+    `Acabo de usar la calculadora de Fase Pro.\n\n` +
+    `🎯 Objetivo: ${GOALS[form.objetivo].label}\n` +
+    `🔥 Calorías: ${nut.kcal} kcal/día\n` +
+    `🥩 Proteína: ${nut.protein} g\n` +
+    `🍚 Carbohidratos: ${nut.carbs} g\n` +
+    `🥑 Grasas: ${nut.fat} g\n` +
+    `📅 Entreno: ${form.dias} días/semana (${LEVELS[form.nivel].label})\n\n` +
+    `Quiero recibir asesoría y suplementación personalizada.`
+  return `https://wa.me/${number}?text=${encodeURIComponent(msg)}`
+}

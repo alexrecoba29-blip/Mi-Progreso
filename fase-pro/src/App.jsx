@@ -1,0 +1,39 @@
+import { useState } from 'react'
+import Form from './components/Form.jsx'
+import Results from './components/Results.jsx'
+import { calcNutrition, calcTraining } from './lib/calc.js'
+
+export default function App() {
+  const [result, setResult] = useState(null)
+
+  const handleSubmit = (form) => {
+    const data = {
+      sexo: form.sexo, edad: +form.edad, peso: +form.peso, altura: +form.altura,
+      grasa: form.grasa, dias: +form.dias, objetivo: form.objetivo, nivel: form.nivel,
+    }
+    setResult({ form: { ...form, dias: +form.dias }, nut: calcNutrition(data), plan: calcTraining(data) })
+    window.scrollTo({ top: 0 })
+  }
+
+  return (
+    <div className="relative min-h-screen overflow-x-clip">
+      <div className="pointer-events-none absolute inset-0 overflow-hidden"><div className="absolute -top-40 left-1/2 h-96 w-[36rem] -translate-x-1/2 rounded-full bg-volt/10 blur-3xl" /></div>
+      <header className="relative mx-auto flex max-w-xl items-center justify-between px-5 pt-6">
+        <div className="flex items-center gap-2">
+          <div className="grid h-8 w-8 place-items-center rounded-lg bg-volt text-sm font-black text-ink-950">F</div>
+          <span className="text-lg font-black tracking-tight">FASE <span className="text-volt">PRO</span></span>
+        </div>
+        <span className="rounded-full border border-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-white/50">
+          Plan en 30 s
+        </span>
+      </header>
+      <main className="relative mx-auto max-w-xl px-5 pb-16 pt-6">
+        {result ? (
+          <Results {...result} onReset={() => setResult(null)} />
+        ) : (
+          <Form onSubmit={handleSubmit} />
+        )}
+      </main>
+    </div>
+  )
+}

@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict'
+import { calcNutrition, calcTraining, buildWhatsAppUrl } from './calc.js'
+
+// Hombre 30a, 80kg, 180cm: Mifflin = 800+1125-150+5 = 1780; x1.465 (4d) = 2607.7; +12% = 2921
+const n = calcNutrition({ sexo: 'hombre', edad: 30, peso: 80, altura: 180, grasa: '', dias: 4, objetivo: 'ganar' })
+assert.equal(n.bmr, 1780); assert.equal(n.kcal, 2921); assert.equal(n.protein, 176)
+assert.ok(Math.abs(n.protein * 4 + n.carbs * 4 + n.fat * 9 - n.kcal) < 10)
+
+// Katch-McArdle: 80kg 15% => LBM 68 => 370+1468.8 = 1839
+const k = calcNutrition({ sexo: 'hombre', edad: 30, peso: 80, altura: 180, grasa: 15, dias: 4, objetivo: 'perder' })
+assert.equal(k.method, 'Katch-McArdle'); assert.equal(k.bmr, 1839); assert.equal(k.protein, 192)
+
+for (const d of [3, 4, 5, 6]) for (const nv of ['principiante', 'intermedio', 'avanzado']) {
+  const t = calcTraining({ dias: d, nivel: nv })
+  assert.equal(t.days.length, d)
+  for (const w of t.weekly) {
+    const [lo, hi] = t.range
+    assert.ok(w.sets >= lo - 2 && w.sets <= hi + 2, `${d}d ${nv} ${w.name}: ${w.sets}`)
+  }
+}
+const url = buildWhatsAppUrl({ nombre: 'Ana', objetivo: 'perder', dias: 4, nivel: 'intermedio' }, n)
+assert.ok(url.startsWith('https://wa.me/51999999999?text='))
+console.log('OK')
