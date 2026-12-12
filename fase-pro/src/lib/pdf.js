@@ -104,7 +104,32 @@ function buildPlanPdf({ form, nut, routine, menu }) {
   })
   space(18)
   text('Lleva cada serie a 1-3 repeticiones del fallo (RIR segun nivel). Sube peso o repeticiones cuando completes el rango alto.', M, 8, 'normal', GREY); y += 5
-  text('Calentamiento: 2 series ligeras de aproximacion antes del primer ejercicio de cada grupo.', M, 8, 'normal', GREY); y += 8
+  text('Calentamiento: 2 series ligeras de aproximacion antes del primer ejercicio de cada grupo.', M, 8, 'normal', GREY); y += 5
+
+  // Directrices de ejecución y control
+  const kg = Number(form.peso)
+  const water = `${((kg * 35) / 1000).toFixed(1)} a ${((kg * 45) / 1000).toFixed(1)} litros`
+  const cardio = form.objetivo === 'perder'
+    ? 'En perdida de grasa anade 3 sesiones de 25-30 min de cardio suave post-entreno.'
+    : 'Haz 2 sesiones de 15-20 min de cardio suave para cuidar la sensibilidad a la insulina.'
+  const peri = `${Math.round(nut.carbs * 0.4)}-${Math.round(nut.carbs * 0.5)} g`
+  const rules = [
+    ['Hidratacion y Sodio', `Bebe entre 35 y 45 ml de agua por kg de peso al dia (${water} en tu caso) y manten un aporte estable de sodio en tus comidas para sostener el rendimiento y el bombeo muscular.`],
+    ['Actividad y Cardio', `Manten 8,000 a 10,000 pasos diarios. ${cardio}`],
+    ['Nutricion Peri-entreno', `Concentra entre el 40% y 50% de tus carbohidratos diarios (${peri}) alrededor de tu sesion de entrenamiento.`],
+    ['Regla de Ajuste (14 dias)', 'Si tras 2 semanas tu peso o medidas no avanzan segun tu objetivo, recalcula tus datos en Fase Pro o escribenos para ajustar tu protocolo.'],
+  ].map(([t, d]) => { doc.setFont('helvetica', 'normal'); doc.setFontSize(8.8); return [t, doc.splitTextToSize(d, CW - 14)] })
+  const rh = 11 + rules.reduce((a, [, ls]) => a + 4.2 + ls.length * 3.9 + 1.1, 0)
+  space(rh + 1)
+  doc.setFillColor(244, 246, 250); doc.setDrawColor(205, 210, 220); doc.roundedRect(M, y, CW, rh, 2.5, 2.5, 'FD')
+  doc.setFillColor(...DARK); doc.rect(M, y + 4, 1.6, 7, 'F')
+  y += 8; text('Directrices de Ejecucion y Control', M + 6, 11.5, 'bold'); y += 5.5
+  rules.forEach(([t, ls]) => {
+    text(t, M + 6, 9, 'bold', LIME); y += 4.2
+    ls.forEach((ln) => { text(ln, M + 6, 8.8, 'normal', DARK); y += 3.9 })
+    y += 1.1
+  })
+  y += 5
 
   // Recuadro de suplementación
   space(46)

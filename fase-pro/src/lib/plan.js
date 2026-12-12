@@ -122,9 +122,9 @@ const macrosOf = (key, qty) => {
 
 export const EXCHANGES = [
   { base: '100 g de pechuga de pollo (cruda)', options: ['100 g de carne magra de res (cruda)', '120 g de pescado blanco (crudo)', '1 lata de atún al agua escurrida', '1 scoop de proteína whey'] },
+  { base: '2 huevos enteros', options: ['½ scoop de proteína whey + 10 g de mantequilla de maní/almendras', '4 claras de huevo + 30 g extra de palta', '60 g de queso fresco light + 20 g extra de palta', '60 g de pechuga de pollo (cruda) + 30 g extra de palta'] },
   { base: '100 g de arroz blanco (cocido)', options: ['125 g de papa o camote (cocido)', '90 g de fideos/pasta (cocida)', '35 g de avena (cruda)'] },
   { base: '30 g de palta', options: ['5 ml (1 cdta) de aceite de oliva', '10 g de maní o almendras', '1 huevo entero extra'] },
-  { base: '2 huevos enteros', options: ['½ scoop de proteína whey + 10 g de mantequilla de maní/almendras', '4 claras de huevo + 30 g extra de palta', '60 g de queso fresco light + 20 g extra de palta', '60 g de pechuga de pollo (cruda) + 30 g extra de palta'] },
 ]
 
 export function buildMeals(nut) {
