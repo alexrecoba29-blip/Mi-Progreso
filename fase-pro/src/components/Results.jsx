@@ -28,7 +28,7 @@ export default function Results({ form, nut, plan, onReset }) {
     <div className="rise space-y-6">
       <div>
         <p className="text-sm font-bold uppercase tracking-wider text-volt">Plan listo</p>
-        <h1 className="text-3xl font-black leading-tight tracking-tight">{first}, este es tu punto de partida.</h1>
+        <h1 className="break-words text-3xl font-black leading-tight tracking-tight">{first}, este es tu punto de partida.</h1>
         <div className="mt-3 flex flex-wrap gap-2 text-xs font-bold">
           <span className="rounded-full bg-volt/15 px-3 py-1 text-volt">{goal.label}</span>
           <span className="rounded-full bg-white/10 px-3 py-1 text-white/70">{LEVELS[form.nivel].label}</span>
@@ -139,7 +139,7 @@ export default function Results({ form, nut, plan, onReset }) {
                 <div className="grid h-12 w-16 shrink-0 place-items-center rounded-xl bg-volt/10 text-lg font-black text-volt">{r.reps}</div>
                 <div className="min-w-0">
                   <p className="text-sm font-bold">{r.tipo} <span className="font-normal text-white/40">· {r.rest}</span></p>
-                  <p className="truncate text-xs text-white/50">{r.ej}</p>
+                  <p className="text-xs text-white/50">{r.ej}</p>
                 </div>
               </div>
             ))}
@@ -179,7 +179,9 @@ export default function Results({ form, nut, plan, onReset }) {
             <div key={e.base} className="grid grid-cols-[2fr_3fr] border-b border-white/5 text-sm last:border-0">
               <p className="px-3 py-2.5 font-bold text-volt">{e.base}</p>
               <ul className="space-y-1.5 border-l border-white/5 px-3 py-2.5 text-white/75">
-                {e.options.map((o) => <li key={o}>{o}</li>)}
+                {e.options.map((o) => (
+                  <li key={o} className="relative pl-4 before:absolute before:left-0.5 before:top-0 before:text-volt before:content-['•']">{o}</li>
+                ))}
               </ul>
             </div>
           ))}

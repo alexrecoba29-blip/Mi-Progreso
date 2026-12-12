@@ -29,7 +29,7 @@ function Seg({ options, value, onChange, cols }) {
       {options.map(([v, label]) => (
         <button
           type="button" key={v} onClick={() => onChange(v)}
-          className={`rounded-xl border px-3 py-3 text-sm font-bold transition active:scale-95 ${
+          className={`rounded-xl border px-1.5 py-3 text-[13px] font-bold transition active:scale-95 min-[400px]:px-3 min-[400px]:text-sm ${
             value === v ? 'border-volt bg-volt text-ink-950' : 'border-white/10 bg-ink-900 text-white/70 hover:border-white/30'
           }`}
         >
@@ -78,6 +78,7 @@ export default function Form({ onSubmit }) {
   const next = () => validate1() && setStep(2)
   const submit = (ev) => {
     ev.preventDefault()
+    if (step === 1) return next()
     if (validate2()) onSubmit(f)
   }
 
@@ -96,7 +97,7 @@ export default function Form({ onSubmit }) {
       </div>
 
       {step === 1 && (
-        <div className="card space-y-4 p-5">
+        <div className="card space-y-4 p-5" onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); next() } }}>
           <Field label="Nombre" error={errors.nombre}>
             <input className="field" placeholder="Tu nombre" autoComplete="given-name" {...inp('nombre')} />
           </Field>

@@ -6,6 +6,9 @@ const LIME = [120, 170, 0]
 const DARK = [20, 24, 32]
 const GREY = [110, 115, 125]
 
+// Texto seguro para las fuentes estándar del PDF: guiones simples y sin caracteres fuera de Latin-1 (emojis, etc.)
+const clean = (t) => String(t).replace(/[–—]/g, '-').replace(/[^\u0000-\u00FF]/g, '')
+
 function buildPlanPdf({ form, nut, routine, menu }) {
   const doc = new jsPDF({ unit: 'mm', format: 'a4' })
   const W = 210, M = 16, CW = W - M * 2
@@ -13,7 +16,7 @@ function buildPlanPdf({ form, nut, routine, menu }) {
 
   const space = (h) => { if (y + h > 285) { doc.addPage(); y = M } }
   const text = (t, x, size = 10, style = 'normal', color = DARK) => {
-    doc.setFont('helvetica', style); doc.setFontSize(size); doc.setTextColor(...color); doc.text(String(t).replace(/[–—]/g, '-'), x, y)
+    doc.setFont('helvetica', style); doc.setFontSize(size); doc.setTextColor(...color); doc.text(clean(t), x, y)
   }
   const h2 = (t) => {
     space(14); y += 4
@@ -34,8 +37,11 @@ function buildPlanPdf({ form, nut, routine, menu }) {
   doc.setTextColor(198, 255, 61); doc.text('PRO', M + 25, y)
   y = 24; text('Plan de nutricion y entrenamiento', M, 11, 'normal', [210, 210, 210])
   y = 46
-  text(`Plan de ${form.nombre.trim()}`, M, 16, 'bold'); y += 6.5
-  text(`Objetivo: ${GOALS[form.objetivo].label}   |   Nivel: ${LEVELS[form.nivel].label}   |   ${form.dias} dias/semana`, M, 9.5, 'normal', GREY); y += 3
+  const who = clean(form.nombre.trim()).replace(/\s+/g, ' ').slice(0, 36) || 'Atleta'
+  text(`Plan de ${who}`, M, 16, 'bold'); y += 6.5
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5)
+  doc.splitTextToSize(`Objetivo: ${GOALS[form.objetivo].label}  |  Nivel: ${LEVELS[form.nivel].label}  |  ${form.dias} dias/semana`, CW).forEach((ln) => { text(ln, M, 9.5, 'normal', GREY); y += 4.5 })
+  y -= 1.5
 
   // Nutrición
   h2('Nutricion diaria')
@@ -64,7 +70,11 @@ function buildPlanPdf({ form, nut, routine, menu }) {
 
   // Tabla de intercambios: 2 columnas con bordes sutiles
   const C1 = 62, C2 = CW - C1, LH = 4.3
-  const cellsOf = (e) => ({ a: doc.splitTextToSize(e.base, C1 - 5), b: e.options.flatMap((o) => doc.splitTextToSize('- ' + o, C2 - 5)) })
+  const BUL = 4
+  const cellsOf = (e) => ({
+    a: doc.splitTextToSize(e.base, C1 - 5),
+    b: e.options.flatMap((o) => doc.splitTextToSize(o, C2 - 5 - BUL).map((t, i) => ({ t, bullet: i === 0 }))),
+  })
   const tableH = 9 + EXCHANGES.reduce((t, e) => { const c = cellsOf(e); return t + Math.max(c.a.length, c.b.length) * LH + 3.2 }, 0)
   space(tableH + 8); y += 3
   text('Tabla de Intercambios (para variar sin cambiar tus macros)', M, 10.5, 'bold'); y += 3
@@ -76,10 +86,15 @@ function buildPlanPdf({ form, nut, routine, menu }) {
     doc.line(M + C1, y, M + C1, y + h)
     let ty = y + 4.6
     const put = (lines, x, style, color) => lines.forEach((ln, k) => {
-      doc.setFont('helvetica', style); doc.setFontSize(opt.size || 8.8); doc.setTextColor(...color); doc.text(ln.replace(/[–—]/g, '-'), x, ty + k * LH)
+      doc.setFont('helvetica', style); doc.setFontSize(opt.size || 8.8); doc.setTextColor(...color); doc.text(clean(ln), x, ty + k * LH)
     })
     put(a, M + 2.5, opt.fa || 'bold', opt.ca || DARK)
-    put(b, M + C1 + 2.5, opt.fb || 'normal', opt.cb || DARK)
+    if (typeof b[0] === 'string') put(b, M + C1 + 2.5, opt.fb || 'normal', opt.cb || DARK)
+    else b.forEach((it, k) => {
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(8.8); doc.setTextColor(...DARK)
+      if (it.bullet) { doc.setTextColor(...LIME); doc.text('\u2022', M + C1 + 2.5, ty + k * LH); doc.setTextColor(...DARK) }
+      doc.text(clean(it.t), M + C1 + 2.5 + BUL, ty + k * LH)
+    })
     y += h
   }
   drawRow(['Alimento base'], ['Equivalencias'], { fill: [238, 241, 246], fa: 'bold', fb: 'bold', size: 8.5, ca: GREY, cb: GREY })
@@ -158,7 +173,8 @@ function buildPlanPdf({ form, nut, routine, menu }) {
     doc.setPage(p); doc.setFontSize(7.5); doc.setTextColor(...GREY)
     doc.text(`Fase Pro  -  Pagina ${p}/${pages}`, W / 2, 292, { align: 'center' })
   }
-  const filename = `Plan-FasePro-${form.nombre.trim().split(' ')[0] || 'Atleta'}.pdf`
+  const safe = clean(form.nombre.trim().split(/\s+/)[0] || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 20)
+  const filename = `Plan-FasePro-${safe || 'Atleta'}.pdf`
   return { filename, blob: doc.output('blob'), doc }
 }
 
