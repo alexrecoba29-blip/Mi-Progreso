@@ -1,4 +1,7 @@
+import { useMemo } from 'react'
 import { GOALS, LEVELS, REP_RANGES, buildWhatsAppUrl, isPerformance } from '../lib/calc.js'
+import { buildRoutine, buildMeals } from '../lib/plan.js'
+import { downloadPlanPdf } from '../lib/pdf.js'
 
 function Macro({ label, value, unit, color, pct }) {
   return (
@@ -18,6 +21,8 @@ export default function Results({ form, nut, plan, onReset }) {
   const pct = (g, k) => Math.round((g * k * 100) / nut.kcal)
   const url = buildWhatsAppUrl(form, nut)
   const first = form.nombre.trim().split(' ')[0]
+  const routine = useMemo(() => buildRoutine(plan), [plan])
+  const menu = useMemo(() => buildMeals(nut), [nut])
 
   return (
     <div className="rise space-y-6">
@@ -79,6 +84,34 @@ export default function Results({ form, nut, plan, onReset }) {
           </div>
         </div>
 
+        <div className="space-y-2">
+          <p className="text-sm font-bold">Rutina día por día</p>
+          {routine.map((d, i) => (
+            <details key={d.name} open={i === 0} className="card group overflow-hidden">
+              <summary className="flex cursor-pointer list-none items-center justify-between p-4">
+                <span className="font-bold"><span className="mr-2 text-volt">D{i + 1}</span>{d.name}</span>
+                <span className="text-xs text-white/40">{d.total} series ▾</span>
+              </summary>
+              <div className="space-y-3 border-t border-white/5 p-4">
+                {d.groups.map((g) => (
+                  <div key={g.key}>
+                    <p className="mb-1 text-xs font-bold uppercase tracking-wider text-volt">{g.name}</p>
+                    {g.exercises.map((e) => (
+                      <div key={e.name} className="flex items-center justify-between gap-3 py-1.5 text-sm">
+                        <span className="min-w-0 flex-1">{e.name}</span>
+                        <span className="shrink-0 text-right">
+                          <b>{e.sets}×{e.reps}</b>
+                          <span className="block text-[11px] text-white/40">descanso {e.rest}</span>
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </details>
+          ))}
+        </div>
+
         <div className="card p-5">
           <p className="mb-3 text-sm font-bold">Series por semana y grupo muscular</p>
           <div className="space-y-2">
@@ -111,6 +144,28 @@ export default function Results({ form, nut, plan, onReset }) {
         </div>
       </section>
 
+      <section className="space-y-3">
+        <h2 className="text-xs font-bold uppercase tracking-widest text-white/40">Menú ejemplo · 4 comidas</h2>
+        {menu.meals.map((m) => (
+          <div key={m.name} className="card p-4">
+            <div className="mb-2 flex items-baseline justify-between gap-2">
+              <p className="font-bold">{m.name}</p>
+              <p className="shrink-0 text-xs text-white/40">{m.kcal} kcal</p>
+            </div>
+            {m.items.map((it) => (
+              <div key={it.key + it.qty} className="flex justify-between py-1 text-sm">
+                <span className="text-white/80">{it.name}</span>
+                <b className="text-volt">{it.label}</b>
+              </div>
+            ))}
+            <p className="mt-2 border-t border-white/5 pt-2 text-xs text-white/40">P {m.p} g · C {m.c} g · G {m.f} g</p>
+          </div>
+        ))}
+        <p className="text-xs text-white/40">
+          Total: {menu.total.kcal} kcal · P {menu.total.p} g · C {menu.total.c} g · G {menu.total.f} g. Arroz, papa y camote son intercambiables por el mismo peso.
+        </p>
+      </section>
+
       {isPerformance(form) && (
         <section className="card relative overflow-hidden border-flame/40 p-5">
           <div className="absolute -left-10 -top-10 h-36 w-36 rounded-full bg-flame/20 blur-3xl" />
@@ -134,6 +189,10 @@ export default function Results({ form, nut, plan, onReset }) {
           <span className="text-2xl">💬</span>
           Recibir asesoría y suplementación personalizada por WhatsApp
         </a>
+        <button onClick={() => downloadPlanPdf({ form, nut, routine, menu })}
+          className="flex w-full items-center justify-center gap-2 rounded-2xl border border-volt/60 bg-volt/10 px-5 py-4 text-base font-black text-volt transition active:scale-[.98]">
+          ⬇ Descargar Plan Completo (PDF)
+        </button>
         <button onClick={onReset} className="w-full py-3 text-sm font-semibold text-white/40 hover:text-white/70">
           ↺ Recalcular
         </button>

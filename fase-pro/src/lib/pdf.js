@@ -1,0 +1,87 @@
+import { jsPDF } from 'jspdf'
+import { GOALS, LEVELS } from './calc.js'
+
+const LIME = [120, 170, 0]
+const DARK = [20, 24, 32]
+const GREY = [110, 115, 125]
+
+export function downloadPlanPdf({ form, nut, routine, menu }) {
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' })
+  const W = 210, M = 16, CW = W - M * 2
+  let y = M
+
+  const space = (h) => { if (y + h > 285) { doc.addPage(); y = M } }
+  const text = (t, x, size = 10, style = 'normal', color = DARK) => {
+    doc.setFont('helvetica', style); doc.setFontSize(size); doc.setTextColor(...color); doc.text(String(t), x, y)
+  }
+  const h2 = (t) => {
+    space(14); y += 4
+    doc.setFillColor(...LIME); doc.rect(M, y - 4.5, 2, 6, 'F')
+    text(t.toUpperCase(), M + 4.5, 12, 'bold'); y += 7
+  }
+  const row = (cols, widths, opt = {}) => {
+    space(6.2)
+    if (opt.fill) { doc.setFillColor(...opt.fill); doc.rect(M, y - 4.2, CW, 6, 'F') }
+    let x = M + 1.5
+    cols.forEach((c, i) => { text(c, x, opt.size || 9.5, opt.bold ? 'bold' : 'normal', opt.color || DARK); x += widths[i] })
+    y += 6
+  }
+
+  // Encabezado
+  doc.setFillColor(...DARK); doc.rect(0, 0, W, 34, 'F')
+  y = 15; doc.setFont('helvetica', 'bold'); doc.setFontSize(22); doc.setTextColor(255, 255, 255); doc.text('FASE', M, y)
+  doc.setTextColor(198, 255, 61); doc.text('PRO', M + 25, y)
+  y = 24; text('Plan de nutricion y entrenamiento', M, 11, 'normal', [210, 210, 210])
+  y = 46
+  text(`Plan de ${form.nombre.trim()}`, M, 16, 'bold'); y += 6.5
+  text(`Objetivo: ${GOALS[form.objetivo].label}   |   Nivel: ${LEVELS[form.nivel].label}   |   ${form.dias} dias/semana`, M, 9.5, 'normal', GREY); y += 3
+
+  // Nutrición
+  h2('Nutricion diaria')
+  const bw = CW / 4
+  ;[['CALORIAS', `${nut.kcal}`, 'kcal'], ['PROTEINA', `${nut.protein}`, 'g'], ['CARBOHIDRATOS', `${nut.carbs}`, 'g'], ['GRASAS', `${nut.fat}`, 'g']].forEach(([l, v, u], i) => {
+    const x = M + i * bw
+    doc.setDrawColor(215, 218, 225); doc.roundedRect(x + 0.5, y, bw - 2, 20, 2, 2)
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(...GREY); doc.text(l, x + 4, y + 6)
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(17); doc.setTextColor(...DARK); doc.text(v, x + 4, y + 15)
+    const vw = doc.getTextWidth(v); doc.setFontSize(9); doc.setTextColor(...GREY); doc.text(u, x + 4 + vw + 1.5, y + 15)
+  })
+  y += 25
+  text(`Calculo: ${nut.method} | Mantenimiento aprox. ${nut.tdee} kcal | Proteina ${nut.pPerKg} g/kg | Grasas 25% de las kcal`, M, 8.5, 'normal', GREY); y += 4
+
+  // Menú
+  h2('Menu ejemplo (4 comidas)')
+  menu.meals.forEach((m) => {
+    space(12 + m.items.length * 6)
+    row([m.name, `${m.kcal} kcal`, `P ${m.p}g  C ${m.c}g  G ${m.f}g`], [88, 26, 60], { bold: true, fill: [238, 241, 246] })
+    m.items.forEach((it) => row([`   ${it.name}`, it.label], [88, 40]))
+    y += 1.5
+  })
+  row(['Total del dia', `${menu.total.kcal} kcal`, `P ${menu.total.p}g  C ${menu.total.c}g  G ${menu.total.f}g`], [88, 26, 60], { bold: true, color: LIME })
+  text('Pesos de alimentos cocidos (avena cruda). Puedes intercambiar arroz/papa/camote entre si por el mismo peso.', M, 8, 'normal', GREY); y += 4
+
+  // Rutina
+  h2('Rutina semanal')
+  routine.forEach((d, i) => {
+    space(18); y += 2
+    doc.setFillColor(...DARK); doc.rect(M, y - 4.5, CW, 6.5, 'F')
+    text(`DIA ${i + 1} - ${d.name.toUpperCase()}`, M + 2, 10, 'bold', [198, 255, 61]); y += 6.5
+    row(['Ejercicio', 'Series x Reps', 'Descanso'], [96, 38, 40], { bold: true, size: 8.5, color: GREY })
+    d.groups.forEach((g) => {
+      space(14)
+      text(g.name, M + 1.5, 9.5, 'bold', LIME); y += 5.2
+      g.exercises.forEach((e) => row([`   ${e.name}`, `${e.sets} x ${e.reps}`, e.rest], [96, 38, 40]))
+    })
+    y += 2
+  })
+  space(18)
+  text('Lleva cada serie a 1-3 repeticiones del fallo (RIR segun nivel). Sube peso o repeticiones cuando completes el rango alto.', M, 8, 'normal', GREY); y += 5
+  text('Calentamiento: 2 series ligeras de aproximacion antes del primer ejercicio de cada grupo.', M, 8, 'normal', GREY)
+
+  const pages = doc.getNumberOfPages()
+  for (let p = 1; p <= pages; p++) {
+    doc.setPage(p); doc.setFontSize(7.5); doc.setTextColor(...GREY)
+    doc.text(`Fase Pro  -  Pagina ${p}/${pages}`, W / 2, 292, { align: 'center' })
+  }
+  doc.save(`Plan-FasePro-${form.nombre.trim().split(' ')[0] || 'Atleta'}.pdf`)
+}

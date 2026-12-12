@@ -2,8 +2,8 @@ import { buildCoachUrl } from '../lib/calc.js'
 
 const PERKS = [
   ['🧮', 'Calculadora gratis para tus alumnos', 'Comparte el link: cada alumno recibe su plan de nutrición y rutina al instante.'],
-  ['💼', 'Precios de distribuidor mayorista', 'Acceso a toda la línea de suplementación y rendimiento a costo de distribuidor.'],
-  ['🤝', 'Soporte directo', 'Te asesoramos para recomendar el stack correcto según el objetivo de cada alumno.'],
+  ['💼', 'Precios de distribuidor mayorista', 'Acceso directo a toda nuestra línea de suplementación, ergogenia y preparación avanzada a costo de distribuidor.'],
+  ['🤝', 'Soporte directo', 'Asesoría técnica para estructurar protocolos y stacks de soporte según la fase de cada atleta.'],
 ]
 
 export default function Coach({ onClose }) {

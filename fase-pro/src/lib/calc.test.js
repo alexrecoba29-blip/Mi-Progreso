@@ -28,3 +28,20 @@ assert.ok(u1.split('?text=')[1].startsWith('[LEAD RENDIMIENTO]'))
 assert.ok(decodeURIComponent(url).split('?text=')[1].startsWith('[LEAD ESTÁNDAR]'))
 assert.equal(calcTraining({ dias: 4, nivel: 'rendimiento' }).range[1], 20)
 console.log('OK')
+
+// ---- plan.js ----
+import { buildRoutine, buildMeals } from './plan.js'
+for (const d of [3, 4, 5, 6]) for (const nv of ['principiante', 'intermedio', 'rendimiento']) {
+  const rt = buildRoutine(calcTraining({ dias: d, nivel: nv }))
+  for (const day of rt) for (const g of day.groups) {
+    assert.equal(g.exercises.reduce((a, e) => a + e.sets, 0), g.sets)
+    assert.ok(g.exercises.length >= 1)
+  }
+}
+for (const [sexo, peso, altura, edad, ob, dias] of [['hombre', 80, 180, 30, 'ganar', 5], ['mujer', 55, 160, 28, 'perder', 3], ['mujer', 62, 165, 35, 'mantener', 4], ['hombre', 100, 185, 40, 'perder', 6]]) {
+  const nn = calcNutrition({ sexo, edad, peso, altura, grasa: '', dias, objetivo: ob, nivel: 'intermedio' })
+  const { total } = buildMeals(nn)
+  const dev = (a, b) => Math.abs(a - b) / b
+  assert.ok(dev(total.p, nn.protein) < 0.06 && dev(total.c, nn.carbs) < 0.08 && dev(total.f, nn.fat) < 0.12, JSON.stringify({ nn, total }))
+}
+console.log('OK plan')
