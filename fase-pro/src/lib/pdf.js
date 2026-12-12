@@ -64,8 +64,9 @@ function buildPlanPdf({ form, nut, routine, menu }) {
 
   // Tabla de intercambios: 2 columnas con bordes sutiles
   const C1 = 62, C2 = CW - C1, LH = 4.3
-  const cellsOf = (e) => ({ a: doc.splitTextToSize(e.base, C1 - 5), b: doc.splitTextToSize(e.options.join('  |  '), C2 - 5) })
-  space(34); y += 3
+  const cellsOf = (e) => ({ a: doc.splitTextToSize(e.base, C1 - 5), b: e.options.flatMap((o) => doc.splitTextToSize('- ' + o, C2 - 5)) })
+  const tableH = 9 + EXCHANGES.reduce((t, e) => { const c = cellsOf(e); return t + Math.max(c.a.length, c.b.length) * LH + 3.2 }, 0)
+  space(tableH + 8); y += 3
   text('Tabla de Intercambios (para variar sin cambiar tus macros)', M, 10.5, 'bold'); y += 3
   doc.setDrawColor(205, 210, 220); doc.setLineWidth(0.25)
   const drawRow = (a, b, opt = {}) => {

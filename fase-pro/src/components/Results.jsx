@@ -171,10 +171,16 @@ export default function Results({ form, nut, plan, onReset }) {
           <p className="border-b border-white/5 bg-white/5 px-4 py-2.5 text-sm font-bold">
             Tabla de Intercambios <span className="font-normal text-white/50">(para variar sin cambiar tus macros)</span>
           </p>
+          <div className="grid grid-cols-[2fr_3fr] border-b border-white/5 bg-white/[.03] text-[10px] font-bold uppercase tracking-wider text-white/40">
+            <span className="px-3 py-2">Alimento base</span>
+            <span className="border-l border-white/5 px-3 py-2">Equivalencias</span>
+          </div>
           {EXCHANGES.map((e) => (
-            <div key={e.base} className="border-b border-white/5 px-4 py-3 last:border-0">
-              <p className="text-sm font-bold text-volt">{e.base}</p>
-              <p className="mt-0.5 text-sm text-white/70">= {e.options.join('  |  ')}</p>
+            <div key={e.base} className="grid grid-cols-[2fr_3fr] border-b border-white/5 text-sm last:border-0">
+              <p className="px-3 py-2.5 font-bold text-volt">{e.base}</p>
+              <ul className="space-y-1.5 border-l border-white/5 px-3 py-2.5 text-white/75">
+                {e.options.map((o) => <li key={o}>{o}</li>)}
+              </ul>
             </div>
           ))}
         </div>
