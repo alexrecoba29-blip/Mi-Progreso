@@ -57,12 +57,6 @@ for (const d of [3, 4, 5, 6]) for (const nv of ['principiante', 'intermedio', 'r
     assert.ok(g.exercises.length >= 1)
   }
 }
-for (const [sexo, peso, altura, edad, ob, dias] of [['hombre', 80, 180, 30, 'ganar', 5], ['mujer', 55, 160, 28, 'perder', 3], ['mujer', 62, 165, 35, 'mantener', 4], ['hombre', 100, 185, 40, 'perder', 6]]) {
-  const nn = calcNutrition({ sexo, edad, peso, altura, grasa: '', dias, objetivo: ob, nivel: 'intermedio' })
-  const { total } = buildMeals(nn, ob)
-  const dev = (a, b) => Math.abs(a - b) / b
-  assert.ok(dev(total.p, nn.protein) < 0.06 && dev(total.c, nn.carbs) < 0.08 && dev(total.f, nn.fat) < 0.12, JSON.stringify({ nn, total }))
-}
 const names = (rt) => rt.flatMap((d) => d.groups.flatMap((g) => g.exercises.map((e) => e.name)))
 const OBJS = ['perder', 'mantener', 'ganar']
 const bannedRe = {
@@ -97,13 +91,37 @@ for (const ob of OBJS) {
   const jal = buildRoutine(tp4, 'ninguna', ob)[0].groups.flatMap((g) => g.exercises).find((e) => e.name === 'Jalón al pecho')
   if (jal) assert.equal(jal.rest, '90 s - 2 min')
 }
-// Menú por objetivo
-const nM = (ob) => calcNutrition({ sexo: 'hombre', edad: 30, peso: 80, altura: 178, grasa: '', dias: 4, objetivo: ob, nivel: 'intermedio' })
-const mk = (ob) => buildMeals(nM(ob), ob).meals
-const has = (m, k) => m.items.some((i) => i.name.toLowerCase().includes(k))
-const pm = mk('perder'); assert.ok(has(pm[1], 'papa') && has(pm[3], 'papa'))
-const gm = mk('ganar'); assert.ok(has(gm[1], 'arroz') && has(gm[3], 'arroz') && has(gm[0], 'maní'))
-assert.ok(!mk('perder')[0].items.some((i) => i.name.includes('maní')))
+// Menú: validador y plantilla cerrada (la precisión de kcal se audita en scripts/stress-test.mjs)
+import { validarPlan } from './validate.js'
+const prof = (sexo, peso, altura, edad, ob, nivel, dias, mol) => {
+  const form = { nombre: 'T', whatsapp: '1', sexo, edad, peso, altura, grasa: '', dias, objetivo: ob, nivel, molestia: mol }
+  const nut = calcNutrition(form)
+  return { form, nut, menu: buildMeals(nut, ob), routine: buildRoutine(calcTraining(form), mol, ob) }
+}
+const has = (m, k) => m.items.some((i) => i.key === k)
+let menus = 0
+for (const sexo of ['hombre', 'mujer']) for (const peso of [50, 58, 65, 73, 85, 105]) for (const ob of OBJS) for (const nivel of ['principiante', 'avanzado', 'rendimiento']) for (const dias of [3, 6]) for (const mol of ['ninguna', 'hombro', 'lumbar', 'rodilla']) {
+  const x = prof(sexo, peso, sexo === 'hombre' ? 178 : 163, 30, ob, nivel, dias, mol)
+  // 4 comidas hasta 2,600 kcal; 5 por encima (o si 4 no alcanzan para el objetivo aun con los topes ampliados)
+  assert.ok(x.nut.kcal > 2600 ? x.menu.meals.length === 5 : [4, 5].includes(x.menu.meals.length))
+  const v = validarPlan({ menu: x.menu, routine: x.routine, molestia: mol })
+  assert.ok(v.ok, `${sexo} ${peso} ${ob} ${nivel} ${mol}: ${v.errores}`)
+  const [b, ...rest] = x.menu.meals
+  assert.ok(has(b, 'huevo_entero') && has(b, 'avena_cruda') && !has(b, 'palta') && !has(b, 'aceite_oliva'))
+  const pre = rest.find((m) => /Pre-entreno/.test(m.name))
+  assert.ok(!has(pre, 'huevo_entero') && !has(pre, 'palta'))
+  const lunch = rest.find((m) => /Almuerzo/.test(m.name)), dinner = rest.at(-1)
+  assert.ok(has(lunch, 'pollo_crudo') && has(lunch, 'arroz_cocido'))
+  assert.ok(ob === 'ganar' ? has(dinner, 'res_cruda') && has(dinner, 'camote_cocido') : has(dinner, 'pescado_crudo') && has(dinner, 'papa_cocida'))
+  for (const m of x.menu.meals) for (const it of m.items) assert.ok(it.qty % 5 === 0 || ['huevo_entero', 'whey'].includes(it.key), `${m.name} ${it.label}`)
+  menus++
+}
+console.log('OK menús validados:', menus)
+// Hombro: Día 1 sin press vertical ni press inclinado libre
+for (const ob of OBJS) {
+  const d1 = buildRoutine(calcTraining({ dias: 4, nivel: 'intermedio' }), 'hombro', ob)[0].groups.flatMap((g) => g.exercises.map((e) => e.name))
+  assert.ok(d1.some((n) => n === 'Elevaciones laterales en polea' || n === 'Cruces en polea baja'), `${ob}: ${d1}`)
+}
 const wa = (m) => decodeURIComponent(buildWhatsAppUrl({ nombre: 'A', whatsapp: '1', objetivo: 'ganar', dias: 5, nivel: 'intermedio', molestia: m }, r))
 assert.ok(wa('rodilla').includes('Molestia articular: Rodilla'))
 assert.ok(!wa('ninguna').includes('Molestia'))

@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { GOALS, LEVELS, MOLESTIAS, REP_RANGES, buildWhatsAppUrl, isPerformance } from '../lib/calc.js'
 import { buildRoutine, buildMeals, EXCHANGES } from '../lib/plan.js'
 import { downloadPlanPdf } from '../lib/pdf.js'
+import { validarPlan } from '../lib/validate.js'
 
 function Macro({ label, value, unit, color, pct }) {
   return (
@@ -23,6 +24,18 @@ export default function Results({ form, nut, plan, onReset }) {
   const first = form.nombre.trim().split(' ')[0]
   const routine = useMemo(() => buildRoutine(plan, form.molestia, form.objetivo), [plan, form.molestia, form.objetivo])
   const menu = useMemo(() => buildMeals(nut, form.objetivo), [nut, form.objetivo])
+  const check = useMemo(() => validarPlan({ menu, routine, molestia: form.molestia }), [menu, routine, form.molestia])
+
+  // Bloqueo: si el plan no pasa la validación no se muestran resultados ni PDF
+  if (!check.ok) {
+    return (
+      <div className="card space-y-3 p-5">
+        <p className="font-bold text-red-300">No pudimos validar tu plan</p>
+        <p className="text-sm text-white/60">Revisa tus datos y vuelve a calcular. Si el problema sigue, escríbenos por WhatsApp.</p>
+        <button onClick={onReset} className="rounded-xl bg-volt px-4 py-2 font-bold text-black">Volver a calcular</button>
+      </div>
+    )
+  }
 
   return (
     <div className="rise space-y-6">
@@ -148,10 +161,15 @@ export default function Results({ form, nut, plan, onReset }) {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-xs font-bold uppercase tracking-widest text-white/40">Menú ejemplo · 4 comidas</h2>
+        <h2 className="text-xs font-bold uppercase tracking-widest text-white/40">Menú ejemplo · {menu.meals.length} comidas</h2>
         <p className="rounded-xl border border-white/10 bg-ink-900 px-3 py-2 text-xs text-white/60">
-          Carnes y avena se pesan en crudo; arroz, papa y camote se pesan ya cocidos.
+          Valores nutricionales basados en USDA FoodData Central / Tabla Peruana (INS). Carnes y avena se pesan en crudo; arroz, papa y camote cocidos.
         </p>
+        {menu.gap && (
+          <p className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs text-amber-200">
+            Por los topes de porción y grasa por comida, este menú queda ~{menu.gap.kcal} kcal por debajo de tu objetivo diario. Complétalos con arroz o avena extra repartidos en el día.
+          </p>
+        )}
         {menu.meals.map((m) => (
           <div key={m.name} className="card p-4">
             <div className="mb-2 flex items-baseline justify-between gap-2">
@@ -210,7 +228,7 @@ export default function Results({ form, nut, plan, onReset }) {
       {/* CTA */}
       <section className="space-y-3">
         <a href={url} target="_blank" rel="noopener noreferrer"
-          className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#25d366] px-5 py-5 text-center text-base font-black leading-tight text-ink-950 shadow-xl shadow-[#25d366]/25 transition active:scale-[.98]">
+          className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#25d366] px-5 py-5 text-center text-base font-black leading-tight text-black shadow-xl shadow-[#25d366]/25 transition active:scale-[.98]">
           <span className="text-2xl">💬</span>
           Recibir asesoría y suplementación personalizada por WhatsApp
         </a>
