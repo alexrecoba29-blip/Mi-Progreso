@@ -103,14 +103,14 @@ let menus = 0
 for (const sexo of ['hombre', 'mujer']) for (const peso of [50, 58, 65, 73, 85, 105]) for (const ob of OBJS) for (const nivel of ['principiante', 'avanzado', 'rendimiento']) for (const dias of [3, 6]) for (const mol of ['ninguna', 'hombro', 'lumbar', 'rodilla']) {
   const x = prof(sexo, peso, sexo === 'hombre' ? 178 : 163, 30, ob, nivel, dias, mol)
   // 4 comidas hasta 2,600 kcal; 5 por encima (o si 4 no alcanzan para el objetivo aun con los topes ampliados)
-  assert.ok(x.nut.kcal > 2600 ? x.menu.meals.length === 5 : [4, 5].includes(x.menu.meals.length))
+  assert.ok(x.nut.kcal > 2600 ? x.menu.meals.length >= 5 : [4, 5, 6].includes(x.menu.meals.length))
   const v = validarPlan({ menu: x.menu, routine: x.routine, molestia: mol })
   assert.ok(v.ok, `${sexo} ${peso} ${ob} ${nivel} ${mol}: ${v.errores}`)
   const [b, ...rest] = x.menu.meals
   assert.ok(has(b, 'huevo_entero') && has(b, 'avena_cruda') && !has(b, 'palta') && !has(b, 'aceite_oliva'))
   const pre = rest.find((m) => /Pre-entreno/.test(m.name))
   assert.ok(!has(pre, 'huevo_entero') && !has(pre, 'palta'))
-  const lunch = rest.find((m) => /Almuerzo/.test(m.name)), dinner = rest.at(-1)
+  const lunch = rest.find((m) => /Almuerzo/.test(m.name)), dinner = rest.find((m) => /Cena/.test(m.name))
   assert.ok(has(lunch, 'pollo_crudo') && has(lunch, 'arroz_cocido'))
   assert.ok(ob === 'ganar' ? has(dinner, 'res_cruda') && has(dinner, 'camote_cocido') : has(dinner, 'pescado_crudo') && has(dinner, 'papa_cocida'))
   for (const m of x.menu.meals) for (const it of m.items) assert.ok(it.qty % 5 === 0 || ['huevo_entero', 'whey'].includes(it.key), `${m.name} ${it.label}`)

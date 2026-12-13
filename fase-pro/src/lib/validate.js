@@ -29,7 +29,7 @@ export function validarPlan({ menu, routine, molestia = 'ninguna' }) {
     }
   }
   // Almuerzo y cena nunca repiten la misma proteína y el mismo carbohidrato
-  const lunch = menu.meals.find((m) => /Almuerzo/.test(m.name)), dinner = menu.meals[menu.meals.length - 1]
+  const lunch = menu.meals.find((m) => /Almuerzo/.test(m.name)), dinner = menu.meals.find((m) => /Cena/.test(m.name))
   const pick = (m, list) => m.items.find((it) => list.includes(it.key))?.key
   if (lunch && pick(lunch, CARNES) === pick(dinner, CARNES) && pick(lunch, ALMIDONES) === pick(dinner, ALMIDONES)) errores.push('Almuerzo y cena repiten proteína y carbohidrato')
 

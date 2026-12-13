@@ -41,7 +41,7 @@ function revisar(f) {
   const routine = buildRoutine(calcTraining(form), f.molestia, f.objetivo)
   const fallos = []
   const lookup = (m, list) => m.items.find((i) => list.includes(i.key))?.key
-  const lunch = menu.meals.find((m) => /Almuerzo/.test(m.name)), dinner = menu.meals.at(-1)
+  const lunch = menu.meals.find((m) => /Almuerzo/.test(m.name)), dinner = menu.meals.find((m) => /Cena/.test(m.name))
   for (const m of menu.meals) {
     const has = (k) => m.items.some((i) => i.key === k)
     const pre = /Pre-entreno/.test(m.name), bre = /Desayuno/.test(m.name)
@@ -84,7 +84,9 @@ for (const [nombre, f] of LIMITE) {
   const { nut, menu, fallos } = revisar(f)
   const otros = fallos.filter((x) => !x.startsWith('6)'))
   const aviso = !!menu.gap
-  if (otros.length || !aviso) limiteOk = false
-  console.log(` ${otros.length || !aviso ? '✗' : '•'} ${nombre}: objetivo ${nut.kcal} kcal, menú ${menu.total.kcal} kcal (${menu.gap ? 'aviso de faltante ~' + menu.gap.kcal + ' kcal mostrado' : 'sin aviso'}); topes ${otros.length ? 'ROTOS: ' + otros.join(' | ') : 'respetados'}`)
+  const desvio = Math.abs(menu.total.kcal - nut.kcal) > 25
+  const sinAvisoNecesario = desvio && !aviso
+  if (otros.length || sinAvisoNecesario) limiteOk = false
+  console.log(` ${otros.length || sinAvisoNecesario ? '✗' : '•'} ${nombre}: objetivo ${nut.kcal} kcal, menú ${menu.total.kcal} kcal (${menu.gap ? 'aviso de faltante ~' + menu.gap.kcal + ' kcal mostrado' : 'sin aviso'}); topes ${otros.length ? 'ROTOS: ' + otros.join(' | ') : 'respetados'}`)
 }
 process.exit(pass === PERFILES.length && limiteOk ? 0 : 1)
