@@ -1,6 +1,7 @@
 import { jsPDF } from 'jspdf'
 import { GOALS, LEVELS, MOLESTIAS, WHATSAPP_NUMBER } from './calc.js'
 import { EXCHANGES } from './plan.js'
+import { validarPlan } from './validate.js'
 
 const LIME = [120, 170, 0]
 const DARK = [20, 24, 32]
@@ -75,7 +76,9 @@ function makePdf({ form, nut, routine, menu }, T) {
   })
   row(['Total del dia', `${menu.total.kcal} kcal`, `Proteina ${menu.total.p}g | Carbos ${menu.total.c}g | Grasas ${menu.total.f}g`], [66, 24, 88], { bold: true, color: LIME })
   text('Carnes y avena se pesan en crudo; arroz, papa y camote se pesan ya cocidos.', M, 8, 'normal', GREY); y += 3.5
-  text('Si reemplazas arroz cocido por papa o camote cocido, aumenta un 25% el peso para mantener los mismos carbohidratos.', M, 8, 'normal', GREY); y += 4
+  text('Si reemplazas arroz cocido por papa o camote cocido, aumenta un 25% el peso para mantener los mismos carbohidratos.', M, 8, 'normal', GREY); y += 3.5
+  if (menu.gap) { text(`Por los topes de porcion y grasa por comida, este menu queda ~${menu.gap.kcal} kcal bajo tu objetivo: completa con arroz o avena extra en el dia.`, M, 8, 'normal', [170, 110, 0]); y += 3.5 }
+  y += 0.5
 
   // Tabla de intercambios: 2 columnas con bordes sutiles
   const C1 = 62, C2 = CW - C1, LH = T.lh
@@ -189,6 +192,8 @@ function makePdf({ form, nut, routine, menu }, T) {
 
 // Prueba cada densidad hasta que todo (incluido el recuadro de suplementación y WhatsApp) cierre en 3 páginas.
 export function buildPlanPdf(args) {
+  const check = validarPlan({ menu: args.menu, routine: args.routine, molestia: args.form.molestia })
+  if (!check.ok) throw new Error('Plan no valido: ' + check.errores.join('; '))
   let res
   for (const T of DENSITY) {
     res = makePdf(args, T)
