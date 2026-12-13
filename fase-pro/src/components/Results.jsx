@@ -21,8 +21,8 @@ export default function Results({ form, nut, plan, onReset }) {
   const pct = (g, k) => Math.round((g * k * 100) / nut.kcal)
   const url = buildWhatsAppUrl(form, nut)
   const first = form.nombre.trim().split(' ')[0]
-  const routine = useMemo(() => buildRoutine(plan, form.molestia), [plan, form.molestia])
-  const menu = useMemo(() => buildMeals(nut), [nut])
+  const routine = useMemo(() => buildRoutine(plan, form.molestia, form.objetivo), [plan, form.molestia, form.objetivo])
+  const menu = useMemo(() => buildMeals(nut, form.objetivo), [nut, form.objetivo])
 
   return (
     <div className="rise space-y-6">
