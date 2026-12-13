@@ -9,7 +9,16 @@ const GREY = [110, 115, 125]
 // Texto seguro para las fuentes estándar del PDF: guiones simples y sin caracteres fuera de Latin-1 (emojis, etc.)
 const clean = (t) => String(t).replace(/[–—]/g, '-').replace(/[^\u0000-\u00FF]/g, '')
 
-function buildPlanPdf({ form, nut, routine, menu }) {
+// Niveles de densidad vertical: se usa el más holgado con el que todo cabe en 3 páginas.
+const DENSITY = [
+  { row: 6, gh: 5.2, dgap: 2, fs: 9.5, lh: 4.3, pad: 3.2 },
+  { row: 5.5, gh: 4.8, dgap: 1.6, fs: 9.2, lh: 4.1, pad: 2.9 },
+  { row: 5.1, gh: 4.5, dgap: 1.3, fs: 8.9, lh: 3.9, pad: 2.6 },
+  { row: 4.7, gh: 4.2, dgap: 1, fs: 8.6, lh: 3.7, pad: 2.3 },
+  { row: 4.4, gh: 3.9, dgap: 0.8, fs: 8.3, lh: 3.5, pad: 2 },
+]
+
+function makePdf({ form, nut, routine, menu }, T) {
   const doc = new jsPDF({ unit: 'mm', format: 'a4' })
   const W = 210, M = 16, CW = W - M * 2
   let y = M
@@ -24,11 +33,11 @@ function buildPlanPdf({ form, nut, routine, menu }) {
     text(t.toUpperCase(), M + 4.5, 12, 'bold'); y += 7
   }
   const row = (cols, widths, opt = {}) => {
-    space(6.2)
-    if (opt.fill) { doc.setFillColor(...opt.fill); doc.rect(M, y - 4.2, CW, 6, 'F') }
+    space(T.row + 0.2)
+    if (opt.fill) { doc.setFillColor(...opt.fill); doc.rect(M, y - 4.2, CW, T.row, 'F') }
     let x = M + 1.5
-    cols.forEach((c, i) => { text(c, x, opt.size || 9.5, opt.bold ? 'bold' : 'normal', opt.color || DARK); x += widths[i] })
-    y += 6
+    cols.forEach((c, i) => { text(c, x, opt.size || T.fs, opt.bold ? 'bold' : 'normal', opt.color || DARK); x += widths[i] })
+    y += T.row
   }
 
   // Encabezado
@@ -69,29 +78,29 @@ function buildPlanPdf({ form, nut, routine, menu }) {
   text('Si reemplazas arroz cocido por papa o camote cocido, aumenta un 25% el peso para mantener los mismos carbohidratos.', M, 8, 'normal', GREY); y += 4
 
   // Tabla de intercambios: 2 columnas con bordes sutiles
-  const C1 = 62, C2 = CW - C1, LH = 4.3
+  const C1 = 62, C2 = CW - C1, LH = T.lh
   const BUL = 4
   const cellsOf = (e) => ({
     a: doc.splitTextToSize(e.base, C1 - 5),
     b: e.options.flatMap((o) => doc.splitTextToSize(o, C2 - 5 - BUL).map((t, i) => ({ t, bullet: i === 0 }))),
   })
-  const tableH = 9 + EXCHANGES.reduce((t, e) => { const c = cellsOf(e); return t + Math.max(c.a.length, c.b.length) * LH + 3.2 }, 0)
+  const tableH = 9 + EXCHANGES.reduce((t, e) => { const c = cellsOf(e); return t + Math.max(c.a.length, c.b.length) * LH + T.pad }, 0)
   space(tableH + 8); y += 3
   text('Tabla de Intercambios (para variar sin cambiar tus macros)', M, 10.5, 'bold'); y += 3
   doc.setDrawColor(205, 210, 220); doc.setLineWidth(0.25)
   const drawRow = (a, b, opt = {}) => {
-    const n = Math.max(a.length, b.length), h = n * LH + 3.2
+    const n = Math.max(a.length, b.length), h = n * LH + T.pad
     space(h + 1)
     if (opt.fill) { doc.setFillColor(...opt.fill); doc.rect(M, y, CW, h, 'FD') } else doc.rect(M, y, CW, h)
     doc.line(M + C1, y, M + C1, y + h)
-    let ty = y + 4.6
+    let ty = y + T.pad + 1.4
     const put = (lines, x, style, color) => lines.forEach((ln, k) => {
-      doc.setFont('helvetica', style); doc.setFontSize(opt.size || 8.8); doc.setTextColor(...color); doc.text(clean(ln), x, ty + k * LH)
+      doc.setFont('helvetica', style); doc.setFontSize(opt.size || T.fs - 0.7); doc.setTextColor(...color); doc.text(clean(ln), x, ty + k * LH)
     })
     put(a, M + 2.5, opt.fa || 'bold', opt.ca || DARK)
     if (typeof b[0] === 'string') put(b, M + C1 + 2.5, opt.fb || 'normal', opt.cb || DARK)
     else b.forEach((it, k) => {
-      doc.setFont('helvetica', 'normal'); doc.setFontSize(8.8); doc.setTextColor(...DARK)
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(T.fs - 0.7); doc.setTextColor(...DARK)
       if (it.bullet) { doc.setTextColor(...LIME); doc.text('\u2022', M + C1 + 2.5, ty + k * LH); doc.setTextColor(...DARK) }
       doc.text(clean(it.t), M + C1 + 2.5 + BUL, ty + k * LH)
     })
@@ -106,16 +115,16 @@ function buildPlanPdf({ form, nut, routine, menu }) {
   h2('Rutina semanal')
   if (form.molestia && form.molestia !== 'ninguna') { text(`Rutina adaptada por molestia: ${MOLESTIAS[form.molestia]}.`, M, 8.5, 'bold', [170, 110, 0]); y += 5 }
   routine.forEach((d, i) => {
-    space(18); y += 2
+    space(18); y += T.dgap
     doc.setFillColor(...DARK); doc.rect(M, y - 4.5, CW, 6.5, 'F')
     text(`DIA ${i + 1} - ${d.name.toUpperCase()}`, M + 2, 10, 'bold', [198, 255, 61]); y += 6.5
     row(['Ejercicio', 'Series x Reps', 'Descanso'], [96, 38, 40], { bold: true, size: 8.5, color: GREY })
     d.groups.forEach((g) => {
       space(14)
-      text(g.name, M + 1.5, 9.5, 'bold', LIME); y += 5.2
+      text(g.name, M + 1.5, T.fs, 'bold', LIME); y += T.gh
       g.exercises.forEach((e) => row([`   ${e.name}`, `${e.sets} x ${e.reps}`, e.rest], [96, 38, 40]))
     })
-    y += 2
+    y += T.dgap
   })
   space(18)
   text('Lleva cada serie a 1-3 repeticiones del fallo (RIR segun nivel). Sube peso o repeticiones cuando completes el rango alto.', M, 8, 'normal', GREY); y += 5
@@ -175,7 +184,17 @@ function buildPlanPdf({ form, nut, routine, menu }) {
   }
   const safe = clean(form.nombre.trim().split(/\s+/)[0] || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 20)
   const filename = `Plan-FasePro-${safe || 'Atleta'}.pdf`
-  return { filename, blob: doc.output('blob'), doc }
+  return { filename, blob: doc.output('blob'), doc, endY: y }
+}
+
+// Prueba cada densidad hasta que todo (incluido el recuadro de suplementación y WhatsApp) cierre en 3 páginas.
+export function buildPlanPdf(args) {
+  let res
+  for (const T of DENSITY) {
+    res = makePdf(args, T)
+    if (res.doc.getNumberOfPages() <= 3) break
+  }
+  return res
 }
 
 // Descarga: usa la capacidad `downloads` si la página corre dentro del visor de artefactos; si no, descarga normal.

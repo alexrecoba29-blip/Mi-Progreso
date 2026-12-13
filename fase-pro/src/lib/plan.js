@@ -4,63 +4,104 @@ const H = { type: 'Compuesto pesado', reps: '5–8', rest: '2-3 min' }
 const S = { type: 'Compuesto secundario', reps: '8–12', rest: '90 s - 2 min' }
 const I = { type: 'Aislamiento', reps: '12–20', rest: '60-90 s' }
 
+// Dos estilos según el objetivo:
+//  - masa: prioriza barra y mancuernas (Ganar masa)
+//  - def:  prioriza máquina y polea, más estable para las articulaciones en déficit (Perder grasa / Mantenimiento-Recomposición)
 // Cada grupo tiene dos variantes (A/B) para variar los días repetidos. Orden: de más pesado a aislamiento.
 const EXERCISES = {
-  pecho: [
-    [['Press banca con barra', H], ['Press inclinado con mancuernas', S], ['Aperturas en polea', I]],
-    [['Press inclinado con barra', H], ['Press en máquina o fondos', S], ['Pec deck', I]],
-  ],
-  espalda: [
-    [['Remo con barra', H], ['Jalón al pecho', S], ['Pullover en polea', I]],
-    [['Dominadas (asistidas si hace falta)', H], ['Remo en máquina', S], ['Remo unilateral en polea', I]],
-  ],
-  hombros: [
-    [['Press militar con barra', H], ['Elevaciones laterales', I], ['Pájaros con mancuernas', I]],
-    [['Press de hombro con mancuernas', S], ['Elevaciones laterales en polea', I], ['Face pull', I]],
-  ],
-  biceps: [
-    [['Curl con barra Z', S], ['Curl martillo', I], ['Curl predicador', I]],
-    [['Curl inclinado con mancuernas', S], ['Curl en polea', I], ['Curl concentrado', I]],
-  ],
-  triceps: [
-    [['Press cerrado o fondos', S], ['Jalón de tríceps en polea', I], ['Extensión sobre la cabeza', I]],
-    [['Press francés', S], ['Extensión en polea con cuerda', I], ['Patada de tríceps', I]],
-  ],
-  quads: [
-    [['Sentadilla con barra', H], ['Prensa de piernas', S], ['Extensión de cuádriceps', I]],
-    [['Sentadilla hack o frontal', H], ['Zancadas caminando', S], ['Extensión de cuádriceps', I]],
-  ],
-  isquios: [
-    [['Peso muerto rumano', H], ['Puente de glúteo (hip thrust)', S], ['Curl femoral tumbado', I]],
-    [['Hip thrust con barra', H], ['Peso muerto rumano con mancuernas', S], ['Curl femoral sentado', I]],
-  ],
-  gemelos: [
-    [['Elevación de talones de pie', I], ['Elevación de talones sentado', I]],
-    [['Gemelos en prensa', I], ['Elevación de talones sentado', I]],
-  ],
+  masa: {
+    pecho: [
+      [['Press banca con barra', H], ['Press inclinado con mancuernas', S], ['Aperturas en polea', I]],
+      [['Press inclinado con barra', H], ['Press de pecho con mancuernas', S], ['Aperturas con mancuernas', I]],
+    ],
+    espalda: [
+      [['Remo con barra', H], ['Jalón al pecho', S], ['Pullover en polea', I]],
+      [['Dominadas (asistidas si hace falta)', H], ['Remo con mancuerna a una mano', S], ['Remo unilateral en polea', I]],
+    ],
+    hombros: [
+      [['Press militar con mancuernas', S], ['Elevaciones laterales con mancuernas', I], ['Pájaros con mancuernas', I]],
+      [['Press militar con barra', H], ['Elevaciones laterales en polea', I], ['Face pull', I]],
+    ],
+    biceps: [
+      [['Curl con barra Z', S], ['Curl martillo', I], ['Curl predicador', I]],
+      [['Curl inclinado con mancuernas', S], ['Curl en polea', I], ['Curl concentrado', I]],
+    ],
+    triceps: [
+      [['Press cerrado con barra', S], ['Jalón de tríceps en polea', I], ['Extensión sobre la cabeza', I]],
+      [['Press francés con barra Z', S], ['Extensión en polea con cuerda', I], ['Patada de tríceps', I]],
+    ],
+    quads: [
+      [['Sentadilla con barra', H], ['Prensa de piernas', S], ['Extensión de cuádriceps', I]],
+      [['Sentadilla frontal con barra', H], ['Zancadas con mancuernas', S], ['Extensión de cuádriceps', I]],
+    ],
+    isquios: [
+      [['Peso muerto rumano con barra', H], ['Hip thrust con barra', S], ['Curl femoral tumbado', I]],
+      [['Hip thrust con barra', H], ['Peso muerto rumano con mancuernas', S], ['Curl femoral sentado', I]],
+    ],
+  },
+  def: {
+    pecho: [
+      [['Press de pecho en máquina', H], ['Press inclinado en máquina', S], ['Aperturas en polea', I]],
+      [['Press inclinado en Smith', H], ['Press de pecho en máquina', S], ['Pec deck', I]],
+    ],
+    espalda: [
+      [['Remo en polea baja', H], ['Jalón al pecho', S], ['Pullover en polea', I]],
+      [['Dominadas asistidas en máquina', H], ['Remo en máquina', S], ['Remo unilateral en polea', I]],
+    ],
+    hombros: [
+      [['Press de hombro en máquina', S], ['Elevaciones laterales en polea', I], ['Pájaros en máquina', I]],
+      [['Press de hombro en Smith', S], ['Elevaciones laterales en polea', I], ['Face pull', I]],
+    ],
+    biceps: [
+      [['Curl en polea baja', S], ['Curl predicador en máquina', I], ['Curl martillo con cuerda', I]],
+      [['Curl en máquina', S], ['Curl en polea a una mano', I], ['Curl martillo con cuerda', I]],
+    ],
+    triceps: [
+      [['Fondos en máquina', S], ['Jalón de tríceps en polea', I], ['Extensión sobre la cabeza en polea', I]],
+      [['Press de tríceps en máquina', S], ['Extensión en polea con cuerda', I], ['Jalón de tríceps con agarre inverso', I]],
+    ],
+    quads: [
+      [['Prensa de piernas', H], ['Sentadilla hack en máquina', S], ['Extensión de cuádriceps', I]],
+      [['Sentadilla en Smith', H], ['Prensa de piernas', S], ['Extensión de cuádriceps', I]],
+    ],
+    isquios: [
+      [['Hip thrust en máquina', H], ['Curl femoral sentado', S], ['Curl femoral tumbado', I]],
+      [['Peso muerto rumano en Smith', H], ['Curl femoral tumbado', S], ['Curl femoral sentado', I]],
+    ],
+  },
 }
+const CALVES = [
+  [['Elevación de talones de pie', I], ['Elevación de talones sentado', I]],
+  [['Gemelos en prensa', I], ['Elevación de talones sentado', I]],
+]
+EXERCISES.masa.gemelos = CALVES
+EXERCISES.def.gemelos = CALVES
 
 // Sustituciones por molestia articular: nombre original → [reemplazo, tipo]
+const PRESS_VERTICAL = ['Press militar con mancuernas', 'Press militar con barra', 'Press de hombro en máquina', 'Press de hombro en Smith']
 const SWAPS = {
   hombro: {
+    // Ningún press vertical: se sustituye por laterales en polea
+    ...Object.fromEntries(PRESS_VERTICAL.map((n) => [n, ['Elevaciones laterales en polea', I]])),
     'Press banca con barra': ['Press de pecho en máquina', S],
     'Press inclinado con barra': ['Press inclinado en máquina', S],
-    'Press militar con barra': ['Press con mancuernas (agarre neutro)', S],
-    'Press en máquina o fondos': ['Press de pecho en máquina', S],
-    'Press cerrado o fondos': ['Press francés con mancuernas (agarre neutro)', S],
-    'Elevaciones laterales': ['Elevaciones laterales en polea', I],
-    'Press de hombro con mancuernas': ['Elevaciones laterales en polea + Pájaros en máquina', I],
+    'Press inclinado en Smith': ['Press inclinado en máquina', S],
+    'Press de pecho con mancuernas': ['Press de pecho en máquina', S],
+    'Press inclinado con mancuernas': ['Cruces en polea baja', I],
+    'Elevaciones laterales con mancuernas': ['Elevaciones laterales en polea', I],
+    'Press cerrado con barra': ['Press francés con mancuernas (agarre neutro)', S],
+    'Press francés con barra Z': ['Press francés con mancuernas (agarre neutro)', S],
+    'Fondos en máquina': ['Press francés con mancuernas (agarre neutro)', S],
   },
   lumbar: {
-    'Sentadilla con barra': ['Prensa de piernas', S],
-    'Sentadilla hack o frontal': ['Prensa de piernas', S],
-    'Peso muerto rumano': ['Curl femoral tumbado', I],
+    ...Object.fromEntries(['Sentadilla con barra', 'Sentadilla frontal con barra', 'Sentadilla hack en máquina', 'Sentadilla en Smith'].map((n) => [n, ['Prensa de piernas', S]])),
+    'Peso muerto rumano con barra': ['Curl femoral tumbado', I],
+    'Peso muerto rumano en Smith': ['Curl femoral tumbado', I],
     'Peso muerto rumano con mancuernas': ['Curl femoral sentado', I],
   },
   rodilla: {
-    'Sentadilla con barra': ['Hip thrust con barra', H],
-    'Sentadilla hack o frontal': ['Hip thrust con barra', H],
-    'Zancadas caminando': ['Extensión de cuádriceps (controlada)', I],
+    ...Object.fromEntries(['Sentadilla con barra', 'Sentadilla frontal con barra', 'Sentadilla hack en máquina', 'Sentadilla en Smith'].map((n) => [n, ['Hip thrust con barra', H]])),
+    'Zancadas con mancuernas': ['Extensión de cuádriceps (controlada)', I],
   },
 }
 
@@ -68,12 +109,9 @@ function adapt(list, molestia) {
   const map = SWAPS[molestia]
   if (!map) return list
   const seen = new Set()
-  const swapped = list
+  return list
     .map(([name, t]) => map[name] || [name, t])
     .filter(([name]) => (seen.has(name) ? false : seen.add(name)))
-  // El combo de laterales + pájaros ya incluye las laterales en polea: se evita repetirlas
-  const combo = 'Elevaciones laterales en polea + Pájaros en máquina'
-  return swapped.some(([n]) => n === combo) ? swapped.filter(([n]) => n !== 'Elevaciones laterales en polea') : swapped
 }
 
 function distribute(total, n) {
@@ -82,15 +120,17 @@ function distribute(total, n) {
   return Array.from({ length: n }, (_, i) => base + (i < extra ? 1 : 0))
 }
 
-// Añade `exercises` a cada grupo de cada día del plan de calcTraining
-export function buildRoutine(plan, molestia = 'ninguna') {
+// Añade `exercises` a cada grupo de cada día del plan de calcTraining.
+// objetivo 'ganar' → barra y mancuernas; el resto → máquina y polea.
+export function buildRoutine(plan, molestia = 'ninguna', objetivo = 'mantener') {
+  const set = EXERCISES[objetivo === 'ganar' ? 'masa' : 'def']
   const seen = {}
   return plan.days.map((day) => ({
     ...day,
     groups: day.groups.map((g) => {
       const occ = seen[g.key] || 0
       seen[g.key] = occ + 1
-      const list = adapt(EXERCISES[g.key][occ % 2], molestia)
+      const list = adapt(set[g.key][occ % 2], molestia)
       const n = Math.min(list.length, Math.max(1, Math.ceil(g.sets / 4)))
       const sets = distribute(g.sets, n)
       return {
@@ -111,6 +151,7 @@ const F = {
   avena: { n: 'Avena (en hojuelas, cruda)', p: 13, c: 66, f: 7 },
   palta: { n: 'Palta', p: 2, c: 9, f: 15 },
   huevo: { n: 'Huevo entero', p: 6.3, c: 0.6, f: 5 }, // por unidad
+  mani: { n: 'Mantequilla de maní (o frutos secos)', p: 25, c: 20, f: 50 },
 }
 const r5 = (x) => Math.max(0, Math.round(x / 5) * 5)
 
@@ -127,36 +168,44 @@ export const EXCHANGES = [
   { base: '30 g de palta', options: ['5 ml (1 cdta) de aceite de oliva', '10 g de maní o almendras', '1 huevo entero extra'] },
 ]
 
-export function buildMeals(nut) {
+// Carbohidratos por objetivo: Perder grasa → papa en almuerzo y cena (más saciedad);
+// Ganar masa → arroz en almuerzo y cena + mantequilla de maní en el desayuno; resto → mezcla clásica.
+const CARB_SLOTS = {
+  perder: { lunch: ['papa', 280], snack: ['camote', 200], dinner: ['papa', 250] },
+  ganar: { lunch: ['arroz', 200], snack: ['camote', 200], dinner: ['arroz', 200] },
+  mantener: { lunch: ['arroz', 200], snack: ['camote', 200], dinner: ['papa', 250] },
+}
+
+export function buildMeals(nut, objetivo = 'mantener') {
   const eggs = Math.min(6, Math.max(3, Math.round(nut.kcal / 700)))
   const eggsB = Math.ceil((eggs * 2) / 3)
   const eggsM = eggs - eggsB
   const avena = Math.max(30, r5((nut.carbs * 0.15) / 0.66))
+  const mani = objetivo === 'ganar' ? 20 : 0
+  const slots = CARB_SLOTS[objetivo] || CARB_SLOTS.mantener
 
   let pollo = 400, palta = 100, s = 1
-  const base = { arroz: 200, camote: 200, papa: 250 }
   for (let i = 0; i < 8; i++) {
     const tot = { p: 0, c: 0, f: 0 }
     const add = (k, q) => { const m = macrosOf(k, q); tot.p += m.p; tot.c += m.c; tot.f += m.f }
     add('huevo', eggs); add('avena', avena); add('pollo', pollo); add('palta', palta)
-    Object.entries(base).forEach(([k, q]) => add(k, q * s))
+    if (mani) add('mani', mani)
+    Object.values(slots).forEach(([k, q]) => add(k, q * s))
     pollo = Math.max(0, pollo + (nut.protein - tot.p) / 0.225)
     palta = Math.max(0, palta + (nut.fat - tot.f) / 0.15)
-    const cFromCarbs = Object.entries(base).reduce((a, [k, q]) => a + macrosOf(k, q * s).c, 0)
+    const cFromCarbs = Object.values(slots).reduce((a, [k, q]) => a + macrosOf(k, q * s).c, 0)
     s = Math.max(0.2, s * (1 + (nut.carbs - tot.c) / cFromCarbs))
   }
 
-  const g = {
-    pollo: r5(pollo), palta: r5(palta),
-    arroz: r5(base.arroz * s), camote: r5(base.camote * s), papa: r5(base.papa * s),
-  }
+  const g = { pollo: r5(pollo), palta: r5(palta) }
+  const carb = (slot) => r5(slots[slot][1] * s)
   const part = (total, share) => r5(total * share)
 
   const meals = [
-    { name: 'Comida 1 · Desayuno', items: [['huevo', eggsB], ['avena', avena], ['palta', part(g.palta, 0.25)]] },
-    { name: 'Comida 2 · Almuerzo', items: [['pollo', part(g.pollo, 0.4)], ['arroz', g.arroz], ['palta', part(g.palta, 0.4)]] },
-    { name: 'Comida 3 · Merienda / Pre-entreno', items: [['pollo', part(g.pollo, 0.2)], ['huevo', eggsM], ['camote', g.camote]] },
-    { name: 'Comida 4 · Cena', items: [['pollo', part(g.pollo, 0.4)], ['papa', g.papa], ['palta', part(g.palta, 0.35)]] },
+    { name: 'Comida 1 · Desayuno', items: [['huevo', eggsB], ['avena', avena], ['mani', mani], ['palta', part(g.palta, 0.25)]] },
+    { name: 'Comida 2 · Almuerzo', items: [['pollo', part(g.pollo, 0.4)], [slots.lunch[0], carb('lunch')], ['palta', part(g.palta, 0.4)]] },
+    { name: 'Comida 3 · Merienda / Pre-entreno', items: [['pollo', part(g.pollo, 0.2)], ['huevo', eggsM], [slots.snack[0], carb('snack')]] },
+    { name: 'Comida 4 · Cena', items: [['pollo', part(g.pollo, 0.4)], [slots.dinner[0], carb('dinner')], ['palta', part(g.palta, 0.35)]] },
   ].map((m) => {
     const items = m.items.filter(([, q]) => q > 0).map(([k, q]) => ({
       key: k, name: F[k].n, qty: q, label: k === 'huevo' ? `${q} ${q === 1 ? 'unidad' : 'unidades'}` : `${q} g`,

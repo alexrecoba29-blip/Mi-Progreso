@@ -59,36 +59,54 @@ for (const d of [3, 4, 5, 6]) for (const nv of ['principiante', 'intermedio', 'r
 }
 for (const [sexo, peso, altura, edad, ob, dias] of [['hombre', 80, 180, 30, 'ganar', 5], ['mujer', 55, 160, 28, 'perder', 3], ['mujer', 62, 165, 35, 'mantener', 4], ['hombre', 100, 185, 40, 'perder', 6]]) {
   const nn = calcNutrition({ sexo, edad, peso, altura, grasa: '', dias, objetivo: ob, nivel: 'intermedio' })
-  const { total } = buildMeals(nn)
+  const { total } = buildMeals(nn, ob)
   const dev = (a, b) => Math.abs(a - b) / b
   assert.ok(dev(total.p, nn.protein) < 0.06 && dev(total.c, nn.carbs) < 0.08 && dev(total.f, nn.fat) < 0.12, JSON.stringify({ nn, total }))
 }
 const names = (rt) => rt.flatMap((d) => d.groups.flatMap((g) => g.exercises.map((e) => e.name)))
-const banned = {
-  hombro: ['Press banca con barra', 'Press inclinado con barra', 'Press militar con barra', 'Press cerrado o fondos', 'Press en máquina o fondos'],
-  lumbar: ['Sentadilla con barra', 'Sentadilla hack o frontal', 'Peso muerto rumano', 'Peso muerto rumano con mancuernas'],
-  rodilla: ['Sentadilla con barra', 'Sentadilla hack o frontal', 'Zancadas caminando'],
+const OBJS = ['perder', 'mantener', 'ganar']
+const bannedRe = {
+  hombro: /press militar|press de hombro|press banca con barra|press inclinado con (barra|mancuernas)|press cerrado|fondos|press de pecho con mancuernas/i,
+  lumbar: /sentadilla|peso muerto/i,
+  rodilla: /sentadilla|zancadas/i,
 }
-for (const [mol, list] of Object.entries(banned)) for (const d of [3, 4, 5, 6]) {
-  const tp = calcTraining({ dias: d, nivel: 'intermedio' })
-  const rt = buildRoutine(tp, mol)
-  const all = names(rt)
-  for (const b of list) assert.ok(!all.includes(b), `${mol} ${d}d contiene ${b}`)
+for (const [mol, re] of Object.entries(bannedRe)) for (const d of [3, 4, 5, 6]) for (const ob of OBJS) {
+  const rt = buildRoutine(calcTraining({ dias: d, nivel: 'intermedio' }), mol, ob)
+  for (const n of names(rt)) assert.ok(!re.test(n), `${mol} ${d}d ${ob} contiene ${n}`)
   for (const day of rt) for (const g of day.groups) assert.equal(g.exercises.reduce((a, e) => a + e.sets, 0), g.sets)
 }
-assert.ok(names(buildRoutine(calcTraining({ dias: 4, nivel: 'intermedio' }), 'hombro')).includes('Press de pecho en máquina'))
-assert.ok(names(buildRoutine(calcTraining({ dias: 4, nivel: 'intermedio' }), 'lumbar')).includes('Prensa de piernas'))
-assert.ok(names(buildRoutine(calcTraining({ dias: 4, nivel: 'intermedio' }), 'rodilla')).includes('Hip thrust con barra'))
-assert.ok(names(buildRoutine(calcTraining({ dias: 4, nivel: 'intermedio' }))).includes('Press banca con barra'))
+// Diferenciación por objetivo
+const tp4 = calcTraining({ dias: 4, nivel: 'intermedio' })
+const masa = names(buildRoutine(tp4, 'ninguna', 'ganar'))
+for (const n of ['Press banca con barra', 'Remo con barra', 'Peso muerto rumano con barra', 'Press militar con mancuernas']) assert.ok(masa.includes(n), `ganar sin ${n}`)
+for (const ob of ['perder', 'mantener']) {
+  const def = names(buildRoutine(tp4, 'ninguna', ob))
+  for (const n of ['Press de pecho en máquina', 'Remo en polea baja', 'Prensa de piernas', 'Elevaciones laterales en polea']) assert.ok(def.includes(n), `${ob} sin ${n}`)
+  assert.ok(!def.includes('Press banca con barra') && !def.includes('Remo con barra'))
+}
+// Hombro: el Día 1 (Torso A) no lleva press con mancuernas ni vertical; usa laterales en polea o cruces en polea baja
+for (const ob of OBJS) {
+  const d1 = buildRoutine(tp4, 'hombro', ob)[0].groups.flatMap((g) => g.exercises.map((e) => e.name))
+  assert.ok(d1.some((n) => n === 'Elevaciones laterales en polea' || n === 'Cruces en polea baja'), `${ob}: ${d1}`)
+  assert.ok(!d1.some((n) => /^press (militar|de hombro)|con mancuernas$/i.test(n) && /press/i.test(n)), `${ob} press en día 1: ${d1}`)
+}
+assert.ok(names(buildRoutine(tp4, 'lumbar', 'ganar')).includes('Prensa de piernas'))
+assert.ok(names(buildRoutine(tp4, 'rodilla', 'ganar')).includes('Hip thrust con barra'))
+// Jalón al pecho del Día 1: descanso con guion simple
+for (const ob of OBJS) {
+  const jal = buildRoutine(tp4, 'ninguna', ob)[0].groups.flatMap((g) => g.exercises).find((e) => e.name === 'Jalón al pecho')
+  if (jal) assert.equal(jal.rest, '90 s - 2 min')
+}
+// Menú por objetivo
+const nM = (ob) => calcNutrition({ sexo: 'hombre', edad: 30, peso: 80, altura: 178, grasa: '', dias: 4, objetivo: ob, nivel: 'intermedio' })
+const mk = (ob) => buildMeals(nM(ob), ob).meals
+const has = (m, k) => m.items.some((i) => i.name.toLowerCase().includes(k))
+const pm = mk('perder'); assert.ok(has(pm[1], 'papa') && has(pm[3], 'papa'))
+const gm = mk('ganar'); assert.ok(has(gm[1], 'arroz') && has(gm[3], 'arroz') && has(gm[0], 'maní'))
+assert.ok(!mk('perder')[0].items.some((i) => i.name.includes('maní')))
 const wa = (m) => decodeURIComponent(buildWhatsAppUrl({ nombre: 'A', whatsapp: '1', objetivo: 'ganar', dias: 5, nivel: 'intermedio', molestia: m }, r))
 assert.ok(wa('rodilla').includes('Molestia articular: Rodilla'))
 assert.ok(!wa('ninguna').includes('Molestia'))
-const sh = buildRoutine(calcTraining({ dias: 4, nivel: 'intermedio' }), 'hombro')
-const allSh = names(sh)
-assert.ok(!allSh.includes('Press de hombro con mancuernas'))
-assert.ok(allSh.includes('Elevaciones laterales en polea + Pájaros en máquina'))
-// sin repetir las laterales en polea en el mismo día que el combo
-for (const day of sh) for (const g of day.groups) if (g.exercises.some((e) => e.name.includes('+ Pájaros'))) assert.ok(!g.exercises.some((e) => e.name === 'Elevaciones laterales en polea'))
 for (const day of buildRoutine(calcTraining({ dias: 5, nivel: 'avanzado' }))) for (const g of day.groups) for (const e of g.exercises) assert.ok(/^[\d\s\-a-z]+$/.test(e.rest), `descanso: ${e.rest}`)
 // ---- Auditoría: valores extremos ----
 import { WHATSAPP_NUMBER, COACH_MESSAGE, buildCoachUrl } from './calc.js'
@@ -127,3 +145,13 @@ assert.deepEqual(JSON.parse(calls[0][1].body), { nombre: 'Ana', whatsapp: '999',
 globalThis.fetch = () => Promise.reject(new Error('offline'))
 assert.equal(await sendLead({ nombre: 'A', whatsapp: '1', objetivo: 'ganar', nivel: 'intermedio' }, 'https://x/exec'), false)
 console.log('OK leads')
+
+// ---- PDF: siempre 3 páginas exactas, con el recuadro final dentro de la página 3 ----
+import { buildPlanPdf } from './pdf.js'
+for (const dias of [3, 4, 5, 6]) for (const objetivo of OBJS) for (const nivel of ['principiante', 'rendimiento']) for (const molestia of ['ninguna', 'hombro', 'lumbar']) {
+  const form = { nombre: 'Carlos Prueba', whatsapp: '999', sexo: 'hombre', edad: 30, peso: 80, altura: 178, grasa: '', dias, objetivo, nivel, molestia }
+  const nut = calcNutrition(form)
+  const r = buildPlanPdf({ form, nut, routine: buildRoutine(calcTraining(form), molestia, objetivo), menu: buildMeals(nut, objetivo) })
+  assert.equal(r.doc.getNumberOfPages(), 3, `PDF ${dias}d ${objetivo} ${nivel} ${molestia}`)
+}
+console.log('OK pdf 3 paginas')
