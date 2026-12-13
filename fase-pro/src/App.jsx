@@ -16,12 +16,12 @@ export default function App() {
     sendLead(form)
     const data = {
       sexo: form.sexo, edad: +form.edad, peso: +form.peso, altura: +form.altura,
-      grasa: form.grasa, dias: +form.dias, objetivo: form.objetivo, nivel: form.nivel,
+      grasa: form.grasa, dias: +form.dias, objetivo: form.objetivo, nivel: form.nivel, molestia: form.molestia,
     }
     const nut = calcNutrition(data)
     setLoading(true)
     window.scrollTo({ top: 0 })
-    // Menú con IA (12 s máx.). Si falla o tarda, Results usa el generador local.
+    // Menú con IA (25 s máx.). Si falla o tarda, Results usa el generador local.
     try {
       const menuIA = await pedirMenuIA(nut, form)
       setResult({ form: { ...form, dias: +form.dias }, nut, plan: calcTraining(data), menuIA })

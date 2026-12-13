@@ -1,11 +1,13 @@
 import { normalizarMenu, validarMenuIA } from './menuIA.js'
 import { validarPlan } from './validate.js'
 
-export const TIMEOUT_IA_MS = 12000
+// Ruta absoluta: no depende del `base` ('./') de Vite
+export const API_URL = '/api/generar-dieta'
+export const TIMEOUT_IA_MS = 25000
 
 // Pide el menú a /api/generar-dieta. Devuelve el menú validado o null (timeout, error de red, respuesta inválida).
 // El llamador usa entonces el generador local: el usuario nunca ve una pantalla rota.
-export async function pedirMenuIA(nut, form, { timeout = TIMEOUT_IA_MS, endpoint = '/api/generar-dieta' } = {}) {
+export async function pedirMenuIA(nut, form, { timeout = TIMEOUT_IA_MS, endpoint = API_URL } = {}) {
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), timeout)
   try {

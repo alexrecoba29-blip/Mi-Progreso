@@ -119,7 +119,7 @@ function makePdf({ form, nut, routine, menu }, T) {
   // Rutina
   space(45)
   h2('Rutina semanal')
-  if (form.molestia && form.molestia !== 'ninguna') { text(`Rutina adaptada por molestia: ${MOLESTIAS[form.molestia]}.`, M, 8.5, 'bold', [170, 110, 0]); y += 5 }
+  if (form.molestia && form.molestia !== 'ninguna') { text(`Rutina adaptada por molestia: ${MOLESTIAS[form.molestia]}. Volumen reducido en los grupos afectados para proteger la articulacion.`, M, 8.5, 'bold', [170, 110, 0]); y += 5 }
   routine.forEach((d, i) => {
     space(18); y += T.dgap
     doc.setFillColor(...DARK); doc.rect(M, y - 4.5, CW, 6.5, 'F')

@@ -1,7 +1,7 @@
 // Función serverless (Vercel): POST /api/generar-dieta
 // Gemini 2.5 Flash diseña el menú; los macros se recalculan aquí con la tabla oficial y se validan antes de responder.
 import { FOODS } from '../src/lib/foods.js'
-import { normalizarMenu, validarMenuIA, numComidas, nombresComidas, CAPS_IA, TOL } from '../src/lib/menuIA.js'
+import { normalizarMenu, validarMenuIA, ajustarMenu, numComidas, nombresComidas, CAPS_IA, TOL } from '../src/lib/menuIA.js'
 
 const MODEL = 'gemini-2.5-flash'
 const LIMITE = 6 // solicitudes por IP
@@ -50,7 +50,7 @@ PRE-ENTRENO: ligero y digestible; grasa < ${CAPS_IA.fatPre} g y carbohidratos IG
 
 VARIEDAD: almuerzo y cena NUNCA repiten proteína ni carbohidrato (ej. pollo + arroz al mediodía; res_cruda o pescado_crudo + papa o camote en la noche). Alterna también el desayuno y las colaciones.
 
-PRECISIÓN: la suma de todas las comidas debe cuadrar dentro de ±${TOL.kcal} kcal y ±${TOL.p} g de proteína del objetivo (kcal = P×4 + C×4 + G×9). Calcula con los valores oficiales de la tabla, suma comida por comida y ajusta antes de responder. Reparte los carbohidratos y las grasas de forma lógica; usa palta, aceite o mantequilla_mani para completar grasas donde las reglas lo permitan.`
+PRECISIÓN: la suma de todas las comidas debe cuadrar dentro de ±${TOL.kcal} kcal y ±${TOL.p} g de proteína del objetivo (kcal = P×4 + C×4 + G×9). Calcula con los valores oficiales de la tabla y aproxima lo mejor posible; el servidor afinará unos gramos. Reparte los carbohidratos y las grasas de forma lógica; usa palta, aceite o mantequilla_mani para completar grasas donde las reglas lo permitan.`
 
 const RESPONSE_SCHEMA = {
   type: 'OBJECT',
@@ -90,11 +90,15 @@ async function llamarGemini(prompt, timeoutMs) {
         responseSchema: RESPONSE_SCHEMA,
         temperature: 0.3,
         maxOutputTokens: 4096,
-        thinkingConfig: { thinkingBudget: 1024 },
+        thinkingConfig: { thinkingBudget: 0 },
       },
     }),
   })
-  if (!r.ok) throw new Error(`Gemini ${r.status}`)
+  if (!r.ok) {
+    const detalle = (await r.text().catch(() => '')).slice(0, 500)
+    console.error(`[generar-dieta] Gemini respondió status ${r.status}: ${detalle}`)
+    throw new Error(`Gemini ${r.status}`)
+  }
   const j = await r.json()
   const text = j?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || ''
   return JSON.parse(text.replace(/^```(?:json)?|```$/g, '').trim())
@@ -103,17 +107,18 @@ async function llamarGemini(prompt, timeoutMs) {
 const resumen = (menu) => menu.meals.map((m) => `${m.name}: ${m.items.map((i) => `${i.key} ${i.qty}`).join(', ')} → P ${m.p} C ${m.c} G ${m.f} (${m.kcal} kcal)`).join('\n') + `\nTOTAL: ${menu.total.kcal} kcal, P ${menu.total.p}, C ${menu.total.c}, G ${menu.total.f}`
 
 export default async function handler(req, res) {
+  console.log('[generar-dieta] request recibido')
   res.setHeader('Cache-Control', 'no-store')
   if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return res.status(405).json({ error: 'Método no permitido' }) }
-  if (!process.env.GEMINI_API_KEY) return res.status(503).json({ error: 'IA no configurada' })
+  if (!process.env.GEMINI_API_KEY) { console.error('[generar-dieta] falta GEMINI_API_KEY'); return res.status(503).json({ error: 'IA no configurada' }) }
 
   const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'desconocida').split(',')[0].trim()
-  if (limitado(ip)) return res.status(429).json({ error: 'Demasiadas solicitudes. Intenta de nuevo en una hora.' })
+  if (limitado(ip)) { console.log('[generar-dieta] rate limit', ip); return res.status(429).json({ error: 'Demasiadas solicitudes. Intenta de nuevo en una hora.' }) }
 
   let body = req.body
   if (typeof body === 'string') { try { body = JSON.parse(body) } catch { body = null } }
   const nut = validarEntrada(body)
-  if (!nut) return res.status(400).json({ error: 'Datos no válidos' })
+  if (!nut) { console.error('[generar-dieta] datos no válidos'); return res.status(400).json({ error: 'Datos no válidos' }) }
 
   const n = numComidas(nut.kcal)
   const base = `Objetivo del atleta: ${nut.objetivo === 'perder' ? 'perder grasa' : nut.objetivo === 'ganar' ? 'ganar masa muscular' : 'mantenimiento / recomposición'}. Peso: ${nut.pesoKg} kg.
@@ -124,17 +129,21 @@ Diseña ${n} comidas en este orden: ${nombresComidas(n).map((x) => x.split('· '
   try {
     let prompt = base, menu, errores = []
     for (let intento = 0; intento < 2; intento++) {
-      const restante = 10500 - (Date.now() - t0)
-      if (restante < 3500) break
+      const restante = 22000 - (Date.now() - t0)
+      if (restante < 5000) break
       try {
         menu = normalizarMenu(await llamarGemini(prompt, restante), nut)
+        menu = ajustarMenu(menu, nut) // cuadra los macros moviendo unos gramos
         errores = validarMenuIA(menu, nut)
-      } catch (e) { menu = null; errores = [String(e.message)] }
-      if (menu && !errores.length) return res.status(200).json({ meals: menu.meals.map((m) => ({ items: m.items.map((i) => ({ key: i.key, qty: i.qty })) })), total: menu.total })
+        if (errores.length) console.error('[generar-dieta] menú no válido tras ajuste:', errores.join(' | '))
+      } catch (e) { console.error('[generar-dieta] error:', String(e?.message || e)); menu = null; errores = [String(e?.message || e)] }
+      if (menu && !errores.length) console.log(`[generar-dieta] OK ${Date.now() - t0} ms, ${menu.total.kcal} kcal`); return res.status(200).json({ meals: menu.meals.map((m) => ({ items: m.items.map((i) => ({ key: i.key, qty: i.qty })) })), total: menu.total })
       prompt = `${base}\n\nTu intento anterior NO cumplió estas reglas:\n- ${errores.join('\n- ')}\n${menu ? `Resultado calculado con la tabla oficial:\n${resumen(menu)}\n` : ''}Corrige el menú completo y devuelve solo el JSON.`
     }
+    console.error('[generar-dieta] sin menú válido:', errores.join(' | '))
     return res.status(422).json({ error: 'No se pudo generar un menú válido', detalle: errores })
-  } catch {
+  } catch (e) {
+    console.error('[generar-dieta] fallo inesperado:', e)
     return res.status(502).json({ error: 'Error al generar el menú' })
   }
 }

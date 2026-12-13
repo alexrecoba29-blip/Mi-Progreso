@@ -94,7 +94,8 @@ const SWAPS = {
     'Fondos en máquina': ['Jalón de tríceps en polea (agarre neutro)', S],
   },
   lumbar: {
-    ...Object.fromEntries(['Sentadilla con barra', 'Sentadilla frontal con barra', 'Sentadilla hack en máquina', 'Sentadilla en Smith'].map((n) => [n, ['Prensa de piernas', S]])),
+    ...Object.fromEntries(['Sentadilla con barra', 'Sentadilla hack en máquina'].map((n) => [n, ['Prensa de piernas', S]])),
+    ...Object.fromEntries(['Sentadilla frontal con barra', 'Sentadilla en Smith'].map((n) => [n, ['Prensa de piernas unilateral', S]])),
     'Peso muerto rumano con barra': ['Curl femoral tumbado', I],
     'Peso muerto rumano en Smith': ['Curl femoral tumbado', I],
     'Peso muerto rumano con mancuernas': ['Curl femoral sentado', I],
@@ -125,17 +126,27 @@ function distribute(total, n) {
 export function buildRoutine(plan, molestia = 'ninguna', objetivo = 'mantener') {
   const set = EXERCISES[objetivo === 'ganar' ? 'masa' : 'def']
   const seen = {}
+  const prev = {} // nombres usados en la aparición anterior del grupo
   return plan.days.map((day) => ({
     ...day,
     groups: day.groups.map((g) => {
       const occ = seen[g.key] || 0
       seen[g.key] = occ + 1
-      const list = adapt(set[g.key][occ % 2], molestia)
-      const n = Math.min(list.length, Math.max(1, Math.ceil(g.sets / 4)))
+      const own = adapt(set[g.key][occ % 2], molestia)
+      const other = adapt(set[g.key][(occ + 1) % 2], molestia)
+      const n = Math.min(own.length, Math.max(1, Math.ceil(g.sets / 4)))
+      // Un grupo repetido en la semana no repite los mismos ejercicios: se priorizan los que no se usaron en la aparición anterior
+      const used = prev[g.key] || []
+      const pool = [...own, ...other.filter(([nm]) => !own.some(([o]) => o === nm))]
+      const fresh = pool.filter(([nm]) => !used.includes(nm))
+      const rest = pool.filter(([nm]) => used.includes(nm))
+      const list = occ === 0 ? own : [...fresh, ...rest]
+      const chosen = list.slice(0, n)
+      prev[g.key] = chosen.map(([nm]) => nm)
       const sets = distribute(g.sets, n)
       return {
         ...g,
-        exercises: list.slice(0, n).map(([name, t], i) => ({ name, sets: sets[i], reps: t.reps, rest: t.rest, type: t.type })),
+        exercises: chosen.map(([name, t], i) => ({ name, sets: sets[i], reps: t.reps, rest: t.rest, type: t.type })),
       }
     }),
   }))
@@ -155,11 +166,12 @@ const SHARES5 = { B: [0.18, 0.18, 0.26], M: [0.18, 0.20, 0.14], L: [0.24, 0.24, 
 
 // Topes por comida. Nivel 0 = estrictos; los siguientes solo se usan si el objetivo del día no se alcanza con el anterior.
 const CAP_LEVELS = [
-  { starch: 260, avenaB: 90 },
-  { starch: 300, avenaB: 100 },
-  { starch: 340, avenaB: 110 },
+  { starch: 260, avenaB: 55 },
+  { starch: 300, avenaB: 55 },
+  { starch: 340, avenaB: 55 },
 ]
-const capsFor = (lvl) => ({ meat: 240, camotePre: 160, avenaPre: 90, avenaPre5: 75, palta: [20, 90], fatMeal: 21.5, fatPre: 11.5, ...CAP_LEVELS[lvl], level: lvl })
+const capsFor = (lvl) => ({ meat: 240, camotePre: 160, avenaPre: 55, avenaPre5: 55, platanoPre: 200, platanoB: 250, panB: 100, palta: [20, 90], fatMeal: 21.5, fatPre: 11.5, ...CAP_LEVELS[lvl], level: lvl })
+const MIN_PRE_C = 46 // g de carbohidratos mínimos en el pre-entreno (el validador exige >= 45)
 const r5 = (x) => Math.round(x / 5) * 5
 const r10 = (x) => Math.round(x / 10) * 10
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x))
@@ -194,7 +206,10 @@ function build(nut, objetivo, MAX, mode = 0) {
   const ganar = objetivo === 'ganar'
   const carbD = ganar ? 'camote_cocido' : 'papa_cocida'
   const protD = ganar ? 'res_cruda' : 'pescado_crudo'
-  const T = (id) => ({ p: S[id][0] * nut.protein, c: S[id][1] * nut.carbs, g: S[id][2] * nut.fat })
+  // El pre-entreno lleva >= 46 g de carbohidratos reales; el resto de comidas se reparte lo que queda
+  const sP = Math.min(0.6, Math.max(S.P[1], MIN_PRE_C / Math.max(nut.carbs, 1)))
+  const cShare = (id) => (id === 'P' ? sP : (S[id][1] * (1 - sP)) / (1 - S.P[1]))
+  const T = (id) => ({ p: S[id][0] * nut.protein, c: cShare(id) * nut.carbs, g: S[id][2] * nut.fat })
   const meat = (key, rem) => clamp(r5(Math.max(0, rem) / per(key, 'P')), 40, MAX.meat)
 
   const meals = {}
@@ -205,15 +220,20 @@ function build(nut, objetivo, MAX, mode = 0) {
     const t = T('B')
     const av = clamp(r5(t.c / per('avena_cruda', 'C')), 30, MAX.avenaB)
     const a = macrosOf('avena_cruda', av)
-    const gRem = t.g - a.f
+    // Si la avena (máx. 55 g) no alcanza los carbohidratos del desayuno: pan integral y plátano de seda
+    const cRem = t.c - a.c
+    let pan = cRem > 60 ? clamp(r5((0.4 * cRem) / per('pan_integral', 'C')), 0, MAX.panB) : 0
+    const platano = cRem > 8 ? clamp(r5((cRem - macrosOf('pan_integral', pan).c) / per('platano_seda', 'C')), 0, MAX.platanoB) : 0
+    const extra = tot([['pan_integral', pan], ['platano_seda', platano]])
+    const gRem = t.g - a.f - extra.f
     let n = 1
     for (let k = 3; k >= 1; k--) if (k * FOODS.huevo_entero.G <= 0.85 * Math.max(0, gRem)) { n = k; break }
-    const pRem = t.p - a.p - n * FOODS.huevo_entero.P
+    const pRem = t.p - a.p - extra.p - n * FOODS.huevo_entero.P
     const cl = pRem > 0 ? clamp(r10(pRem / per('claras', 'P')), 0, 300) : 0
     let avB = av
     // grasa del desayuno ≤ tope (huevos + avena): primero se baja la avena, nunca se añade otra grasa
-    while (tot([['huevo_entero', n], ['avena_cruda', avB]]).f > MAX.fatMeal && avB > 30) avB -= 5
-    meals.B = [['huevo_entero', n], ['claras', cl], ['avena_cruda', avB]]
+    while (tot([['huevo_entero', n], ['avena_cruda', avB], ['pan_integral', pan]]).f > MAX.fatMeal && avB > 30) avB -= 5
+    meals.B = [['huevo_entero', n], ['claras', cl], ['avena_cruda', avB], ['pan_integral', pan], ['platano_seda', platano]]
   }
 
   // Media mañana (5 comidas): whey o pollo + arroz; palta solo si falta grasa
@@ -241,13 +261,16 @@ function build(nut, objetivo, MAX, mode = 0) {
     const carb = ganar ? 'avena_cruda' : 'camote_cocido'
     const cap = ganar ? (five ? MAX.avenaPre5 : MAX.avenaPre) : MAX.camotePre
     let c = clamp(r5(t.c / per(carb, 'C')), 0, cap)
-    const a = macrosOf(carb, c)
+    const a0 = macrosOf(carb, c)
+    // Lo que el carbohidrato principal (avena ≤55 g o camote) no cubre se completa con plátano de seda (digestible, sin grasa)
+    const pl = t.c - a0.c > 6 ? clamp(r5((t.c - a0.c) / per('platano_seda', 'C')), 0, MAX.platanoPre) : 0
+    const a = tot([[carb, c], ['platano_seda', pl]])
     const pRem = t.p - a.p
     const useWhey = !wheyUsed && pRem >= 20 && pRem <= 32
     const prot = useWhey ? ['whey', 1] : ['pollo_crudo', meat('pollo_crudo', pRem)]
     // bajo en grasa: si se pasa de ~11.5 g se baja el carbohidrato graso (avena) en pasos de 5 g
-    while (tot([prot, [carb, c]]).f > MAX.fatPre && c > 20) c -= 5
-    meals.P = [prot, [carb, c]]
+    while (tot([prot, [carb, c], ['platano_seda', pl]]).f > MAX.fatPre && c > 20) c -= 5
+    meals.P = [prot, [carb, c], ['platano_seda', pl]]
   }
 
   // Cena (distinta al almuerzo): carbohidrato → proteína → palta
@@ -291,11 +314,13 @@ function build(nut, objetivo, MAX, mode = 0) {
     ['L', 'pollo_crudo', 40, MAX.meat, 5], ['D', protD, 40, MAX.meat, 5],
     ['L', 'palta', 0, MAX.palta[1], 5], ['D', 'palta', 0, MAX.palta[1], 5],
     ['B', 'avena_cruda', 30, MAX.avenaB, 5], ['B', 'claras', 0, 300, 10], ['B', 'huevo_entero', 1, 3, 1],
+    ['B', 'platano_seda', 0, MAX.platanoB, 5], ['B', 'pan_integral', 0, MAX.panB, 5], ['P', 'platano_seda', 0, MAX.platanoPre, 5],
     ['P', ganar ? 'avena_cruda' : 'camote_cocido', 0, ganar ? (five ? MAX.avenaPre5 : MAX.avenaPre) : MAX.camotePre, 5],
   ]
   if (five) { levers.push(['M', 'palta', 0, MAX.palta[1], 5], ['M', 'arroz_cocido', 0, MAX.starch, 5]) }
   if (six) levers.push(['N', 'arroz_cocido', 0, MAX.starch, 5], ['N', 'palta', 0, MAX.palta[1], 5])
   const fatOk = (id) => tot(meals[id]).f <= (id === 'P' ? MAX.fatPre : MAX.fatMeal) + 1e-9
+  const preCarbOk = () => tot(meals.P).c >= MIN_PRE_C - 1e-9
   const noFatWithEgg = (id) => id !== 'B' || !meals.B.some(([k, q]) => k === 'palta' && q > 0)
   for (let it = 0; it < 400; it++) {
     const base = J()
@@ -310,7 +335,7 @@ function build(nut, objetivo, MAX, mode = 0) {
         if (nv < lo || nv > hi) continue
         if (!row) { row = [key, 0]; meals[id].push(row) }
         row[1] = nv
-        const j = fatOk(id) && noFatWithEgg(id) ? J() : Infinity
+        const j = fatOk(id) && noFatWithEgg(id) && preCarbOk() ? J() : Infinity
         row[1] = old
         if (!had) meals[id].pop()
         if (j < base - 1e-9 && (!best || j < best.j)) best = { id, key, nv, j }

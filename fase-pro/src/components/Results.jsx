@@ -76,8 +76,11 @@ export default function Results({ form, nut, plan, menuIA, onReset }) {
         <div className="card p-5">
           <p className="text-xl font-black">{plan.splitName}</p>
           <p className="text-sm text-white/50">
-            {plan.range[0]}–{plan.range[1]} series semanales por grupo · cerca del fallo (RIR {plan.rir})
+            {plan.totalSemanal} series efectivas por semana · cerca del fallo (RIR {plan.rir})
           </p>
+          {plan.volumenReducido.length > 0 && (
+            <p className="mt-2 text-xs text-gold">Volumen reducido en los grupos afectados para proteger la articulación ({plan.volumenReducido.join(', ')}).</p>
+          )}
           <div className="mt-4 space-y-2.5">
             {plan.days.map((d, i) => (
               <div key={d.name} className="rounded-xl border border-white/5 bg-ink-900 p-3">
@@ -100,7 +103,7 @@ export default function Results({ form, nut, plan, menuIA, onReset }) {
         <div className="space-y-2">
           <p className="text-sm font-bold">Rutina día por día</p>
           {form.molestia !== 'ninguna' && (
-            <p className="text-xs text-gold">Rutina adaptada por molestia: {MOLESTIAS[form.molestia]}.</p>
+            <p className="text-xs text-gold">Rutina adaptada por molestia: {MOLESTIAS[form.molestia]}. Volumen reducido en los grupos afectados para proteger la articulación.</p>
           )}
           {routine.map((d, i) => (
             <details key={d.name} open={i === 0} className="card group overflow-hidden">
@@ -133,7 +136,7 @@ export default function Results({ form, nut, plan, menuIA, onReset }) {
           <div className="space-y-2">
             {plan.weekly.map((w) => (
               <div key={w.key} className="flex items-center gap-3 text-sm">
-                <span className="w-32 shrink-0 text-white/70">{w.name}<span className="block text-[10px] text-white/30">meta {w.range}</span></span>
+                <span className="w-32 shrink-0 text-white/70">{w.name}</span>
                 <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/10">
                   <div className="h-full rounded-full bg-volt" style={{ width: `${Math.min(100, (w.sets / 24) * 100)}%` }} />
                 </div>
@@ -207,6 +210,7 @@ export default function Results({ form, nut, plan, menuIA, onReset }) {
         <p className="text-xs text-white/40">
           Total: {menu.total.kcal} kcal · Proteína: {menu.total.p}g · Carbos: {menu.total.c}g · Grasas: {menu.total.f}g. Si reemplazas arroz cocido por papa o camote cocido, aumenta un 25% el peso para mantener los mismos carbohidratos.
         </p>
+        <p className="text-center text-[11px] font-semibold text-white/30">{menu.source === 'ia' ? 'Menú diseñado con IA' : 'Menú estándar'}</p>
       </section>
 
       {isPerformance(form) && (

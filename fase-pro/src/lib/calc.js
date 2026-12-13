@@ -25,6 +25,7 @@ export const LEVELS = {
 const ACTIVITY = { 3: 1.375, 4: 1.465, 5: 1.55, 6: 1.725 }
 
 const round = (n) => Math.round(n)
+const distribute = (total, n) => Array.from({ length: n }, (_, i) => Math.floor(total / n) + (i < total - Math.floor(total / n) * n ? 1 : 0))
 
 export function calcNutrition({ sexo, edad, peso, altura, grasa, dias, objetivo, nivel }) {
   const hasBF = grasa !== '' && grasa != null && Number(grasa) >= 3 && Number(grasa) <= 60
@@ -125,7 +126,13 @@ function allocate(total, weights) {
   return out
 }
 
-export function calcTraining({ dias, nivel }) {
+// Grupos cuyo volumen se reduce (~25%, mín. 2 series) según la molestia, para proteger la articulación
+export const MOLESTIA_GRUPOS = { hombro: ['hombros', 'pecho', 'triceps'], rodilla: ['quads'], lumbar: ['espalda', 'isquios'] }
+const MOLESTIA_FACTOR = 0.75
+// Perder grasa en nivel avanzado: piernas a un rango recuperable en déficit (series semanales)
+const LEG_DEFICIT = { quads: [12, 16], isquios: [10, 14] }
+
+export function calcTraining({ dias, nivel, objetivo, molestia }) {
   const split = SPLITS[dias]
   const [lo, hi] = LEVELS[nivel].range
   const target = (lo + hi) / 2
@@ -143,6 +150,18 @@ export function calcTraining({ dias, nivel }) {
       : allocate(total, d.groups.map((g, i) => desired[i] * SIZE[g]))
     return { name: d.name, groups: d.groups.map((g, i) => ({ key: g, name: G[g], sets: sets[i] })) }
   })
+  const occ = (key) => days.flatMap((d) => d.groups.filter((g) => g.key === key))
+  // Déficit + nivel avanzado: baja el volumen de piernas al centro del rango recuperable si lo supera
+  const avanzado = nivel === 'avanzado' || nivel === 'rendimiento'
+  if (objetivo === 'perder' && avanzado) {
+    for (const [key, [lo2, hi2]] of Object.entries(LEG_DEFICIT)) {
+      const gs = occ(key), sum = gs.reduce((a, g) => a + g.sets, 0)
+      if (sum > hi2) { const tgt = Math.round((lo2 + hi2) / 2); const per = distribute(tgt, gs.length); gs.forEach((g, i) => (g.sets = per[i])) }
+    }
+  }
+  // Molestia: volumen reducido en los grupos afectados
+  const reducidos = MOLESTIA_GRUPOS[molestia] || []
+  reducidos.forEach((key) => occ(key).forEach((g) => (g.sets = Math.max(2, Math.round(g.sets * MOLESTIA_FACTOR)))))
   days.forEach((d) => (d.total = d.groups.reduce((a, g) => a + g.sets, 0)))
 
   const weekly = ALL.map((g) => ({
@@ -153,7 +172,8 @@ export function calcTraining({ dias, nivel }) {
     sets: days.reduce((a, d) => a + (d.groups.find((x) => x.key === g)?.sets || 0), 0),
   }))
 
-  return { splitName: split.name, days, weekly, range: [lo, hi], rir: LEVELS[nivel].rir }
+  const volumenReducido = reducidos.map((k) => G[k])
+  return { splitName: split.name, days, weekly, range: [lo, hi], rir: LEVELS[nivel].rir, volumenReducido, totalSemanal: weekly.reduce((a, w) => a + w.sets, 0) }
 }
 
 // ---------- WhatsApp ----------

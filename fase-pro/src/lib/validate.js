@@ -18,13 +18,15 @@ export function validarPlan({ menu, routine, molestia = 'ninguna' }) {
       if (!Number.isFinite(it.qty) || it.qty < 0) errores.push(`${m.name}: cantidad no válida`)
       if (!['huevo_entero', 'whey'].includes(it.key) && it.qty % 5 !== 0) errores.push(`${m.name}: ${it.name} no es múltiplo de 5 g`)
     }
+    if (m.items.some((it) => it.key === 'avena_cruda' && it.qty > 55)) errores.push(`${m.name}: más de 55 g de avena cruda`)
+    if (pre && m.raw.c < 45) errores.push(`${m.name}: solo ${m.raw.c.toFixed(0)} g de carbohidratos (mín. 45 g)`)
     const has = (k) => m.items.some((it) => it.key === k)
     if (has('huevo_entero') && (has('palta') || has('aceite_oliva') || has('mantequilla_mani'))) errores.push(`${m.name}: grasa extra junto a huevos enteros`)
     if (pre) {
       if (has('huevo_entero') || has('palta')) errores.push(`${m.name}: huevo entero o palta en el pre-entreno`)
       for (const it of m.items) {
         if (it.key === 'camote_cocido' && it.qty > 160) errores.push(`${m.name}: ${it.qty} g de camote (máx. 160 g)`)
-        if (it.key === 'avena_cruda' && it.qty > 90) errores.push(`${m.name}: ${it.qty} g de avena (máx. 90 g)`)
+        if (it.key === 'avena_cruda' && it.qty > 55) errores.push(`${m.name}: ${it.qty} g de avena (máx. 55 g)`)
       }
     }
   }

@@ -1,7 +1,7 @@
 // Prueba del flujo IA sin red: handler (con fetch simulado) + validaciones + PDF de 3 páginas con el menú IA.
 import { calcNutrition, calcTraining } from '../src/lib/calc.js'
 import { buildRoutine } from '../src/lib/plan.js'
-import { normalizarMenu, validarMenuIA } from '../src/lib/menuIA.js'
+import { normalizarMenu, validarMenuIA, ajustarMenu } from '../src/lib/menuIA.js'
 import { validarPlan } from '../src/lib/validate.js'
 import { buildPlanPdf } from '../src/lib/pdf.js'
 import handler from '../api/generar-dieta.js'
@@ -46,6 +46,19 @@ ok(/avena/.test(e) && /fuente principal/.test(e) && /pollo|carne/i.test(e) && /r
 let lanzo = false; try { normalizarMenu({ meals: [] }, nut4) } catch { lanzo = true }
 ok(lanzo, 'estructura inválida lanza error')
 
+// Ajuste automático: un menú desviado (2091 kcal vs 2300) se corrige moviendo gramos, sin pasar de 55 g de avena ni 20 g de grasa por comida
+const desviado = normalizarMenu({ meals: [
+  { items: [{ key: 'huevo_entero', qty: 2 }, { key: 'claras', qty: 150 }, { key: 'avena_cruda', qty: 50 }, { key: 'platano_seda', qty: 100 }] },
+  { items: [{ key: 'pollo_crudo', qty: 200 }, { key: 'arroz_cocido', qty: 240 }, { key: 'palta', qty: 60 }] },
+  { items: [{ key: 'whey', qty: 1 }, { key: 'arroz_cocido', qty: 150 }, { key: 'platano_seda', qty: 100 }] },
+  { items: [{ key: 'res_cruda', qty: 200 }, { key: 'papa_cocida', qty: 250 }, { key: 'aceite_oliva', qty: 10 }] },
+] }, nut4)
+ok(validarMenuIA(desviado, nut4).length > 0, 'menú desviado no cuadra antes del ajuste')
+const aj = ajustarMenu(desviado, nut4)
+console.log('Ajustado:', aj.total, validarMenuIA(aj, nut4))
+ok(validarMenuIA(aj, nut4).length === 0, 'ajustarMenu cuadra macros y respeta topes')
+ok(Math.abs(aj.total.kcal - nut4.kcal) <= 15, 'kcal casi exactas tras ajuste')
+
 // Handler con Gemini simulado devolviendo el menú de prueba (ajustado para cuadrar) y verificando la config enviada
 let enviado
 const realFetch = globalThis.fetch
@@ -56,7 +69,7 @@ globalThis.fetch = async (url, init) => {
 const r1 = await call({ kcal: nut4.kcal, proteina: nut4.protein, carbos: nut4.carbs, grasas: nut4.fat, objetivo: 'mantener', pesoKg: 75 }, 'POST', '2.2.2.2')
 ok(enviado.url.includes('gemini-2.5-flash:generateContent?key=x'), 'URL de Gemini correcta')
 const gc = enviado.body.generationConfig
-ok(gc.responseMimeType === 'application/json' && gc.temperature === 0.3 && gc.thinkingConfig.thinkingBudget === 1024, 'generationConfig correcto')
+ok(gc.responseMimeType === 'application/json' && gc.temperature === 0.3 && gc.thinkingConfig.thinkingBudget === 0, 'generationConfig correcto')
 ok(/Perú/.test(enviado.body.systemInstruction.parts[0].text), 'systemInstruction enviado')
 ok(r1.code === 200 && r1.body.meals.length === 4, `handler responde ${r1.code}`)
 
