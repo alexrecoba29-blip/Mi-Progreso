@@ -163,7 +163,7 @@ export default function Results({ form, nut, plan, onReset }) {
       <section className="space-y-3">
         <h2 className="text-xs font-bold uppercase tracking-widest text-white/40">Menú ejemplo · {menu.meals.length} comidas</h2>
         <p className="rounded-xl border border-white/10 bg-ink-900 px-3 py-2 text-xs text-white/60">
-          Carnes y avena se pesan en crudo; arroz, papa y camote se pesan ya cocidos.
+          Valores nutricionales basados en USDA FoodData Central / Tabla Peruana (INS). Carnes y avena se pesan en crudo; arroz, papa y camote cocidos.
         </p>
         {menu.gap && (
           <p className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs text-amber-200">

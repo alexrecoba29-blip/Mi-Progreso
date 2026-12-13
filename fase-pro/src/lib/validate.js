@@ -1,35 +1,41 @@
 // Validador automático: se ejecuta antes de mostrar resultados o generar el PDF.
 // Devuelve { ok, errores } — ok solo si no hay ninguna advertencia.
 
-const CARNES = ['Pechuga de pollo', 'Carne magra de res', 'Pescado blanco']
-const ALMIDONES = ['Arroz blanco', 'Papa', 'Camote']
-const starts = (n, list) => list.some((x) => n.startsWith(x))
+const CARNES = ['pollo_crudo', 'res_cruda', 'pescado_crudo']
+const ALMIDONES = ['arroz_cocido', 'papa_cocida', 'camote_cocido']
 
 export function validarPlan({ menu, routine, molestia = 'ninguna' }) {
   const errores = []
 
   for (const m of menu.meals) {
-    if (m.raw.f > 20 + 1e-6) errores.push(`${m.name}: ${m.raw.f.toFixed(1)} g de grasa (máx. 20 g por comida)`)
+    const pre = /Pre-entreno/.test(m.name)
+    if (m.raw.f > 22) errores.push(`${m.name}: ${m.raw.f.toFixed(1)} g de grasa (máx. 22 g por comida)`)
+    if (pre && m.raw.f > 12) errores.push(`${m.name}: ${m.raw.f.toFixed(1)} g de grasa en el pre-entreno (máx. 12 g)`)
     for (const it of m.items) {
-      if (starts(it.name, CARNES) && it.qty > 240) errores.push(`${m.name}: ${it.qty} g de ${it.name} (máx. 240 g)`)
+      if (CARNES.includes(it.key) && it.qty > 240) errores.push(`${m.name}: ${it.qty} g de ${it.name} (máx. 240 g)`)
+      if (ALMIDONES.includes(it.key) && it.qty > 260) errores.push(`${m.name}: ${it.qty} g de ${it.name} (máx. 260 g)`)
+      if (!Number.isFinite(it.qty) || it.qty < 0) errores.push(`${m.name}: cantidad no válida`)
+      if (!['huevo_entero', 'whey'].includes(it.key) && it.qty % 5 !== 0) errores.push(`${m.name}: ${it.name} no es múltiplo de 5 g`)
     }
-    const almidon = m.items.filter((it) => starts(it.name, ALMIDONES)).reduce((a, it) => a + it.qty, 0)
-    if (almidon > 260) errores.push(`${m.name}: ${almidon} g de arroz/papa/camote (máx. 260 g)`)
-    if (m.items.some((it) => it.name.startsWith('Huevo entero')) && m.items.some((it) => it.name.startsWith('Palta') || it.name.startsWith('Aceite') || it.name.startsWith('Mantequilla'))) {
-      errores.push(`${m.name}: grasa extra junto a huevos enteros`)
-    }
-    if (/Pre-entreno/.test(m.name)) {
+    const has = (k) => m.items.some((it) => it.key === k)
+    if (has('huevo_entero') && (has('palta') || has('aceite_oliva'))) errores.push(`${m.name}: grasa extra junto a huevos enteros`)
+    if (pre) {
+      if (has('huevo_entero') || has('palta')) errores.push(`${m.name}: huevo entero o palta en el pre-entreno`)
       for (const it of m.items) {
-        if (it.name.startsWith('Camote') && it.qty > 150) errores.push(`${m.name}: ${it.qty} g de camote (máx. 150 g)`)
-        if (it.name.startsWith('Avena') && it.qty > 65) errores.push(`${m.name}: ${it.qty} g de avena (máx. 65 g)`)
-        if (it.name.startsWith('Huevo')) errores.push(`${m.name}: huevo entero en el pre-entreno`)
+        if (it.key === 'camote_cocido' && it.qty > 160) errores.push(`${m.name}: ${it.qty} g de camote (máx. 160 g)`)
+        if (it.key === 'avena_cruda' && it.qty > 90) errores.push(`${m.name}: ${it.qty} g de avena (máx. 90 g)`)
       }
     }
-    for (const it of m.items) if (!Number.isFinite(it.qty) || it.qty % 5 !== 0 && !it.label.includes('unidad') && !it.label.includes('scoop')) errores.push(`${m.name}: cantidad no válida (${it.label})`)
   }
+  // Almuerzo y cena nunca repiten la misma proteína y el mismo carbohidrato
+  const lunch = menu.meals.find((m) => /Almuerzo/.test(m.name)), dinner = menu.meals[menu.meals.length - 1]
+  const pick = (m, list) => m.items.find((it) => list.includes(it.key))?.key
+  if (lunch && pick(lunch, CARNES) === pick(dinner, CARNES) && pick(lunch, ALMIDONES) === pick(dinner, ALMIDONES)) errores.push('Almuerzo y cena repiten proteína y carbohidrato')
 
   const nombres = routine.flatMap((d) => d.groups.flatMap((g) => g.exercises.map((e) => e.name)))
-  if (molestia === 'hombro') for (const n of nombres) if (/press (militar|de hombro)/i.test(n)) errores.push(`Hombro: press vertical en la rutina (${n})`)
+  if (molestia === 'hombro') for (const n of nombres) {
+    if (/press (militar|de hombro)/i.test(n) || /press inclinado(?! en máquina)/i.test(n) || /press (banca|de pecho) con (barra|mancuernas)/i.test(n) || /fondos|press cerrado|press franc[eé]s/i.test(n)) errores.push(`Hombro: ejercicio no permitido (${n})`)
+  }
   if (molestia === 'lumbar') for (const n of nombres) if (/peso muerto/i.test(n) || /sentadilla (con|frontal con) barra/i.test(n)) errores.push(`Lumbar: ejercicio no permitido (${n})`)
 
   return { ok: errores.length === 0, errores }

@@ -17,6 +17,8 @@ const DENSITY = [
   { row: 5.1, gh: 4.5, dgap: 1.3, fs: 8.9, lh: 3.9, pad: 2.6 },
   { row: 4.7, gh: 4.2, dgap: 1, fs: 8.6, lh: 3.7, pad: 2.3 },
   { row: 4.4, gh: 3.9, dgap: 0.8, fs: 8.3, lh: 3.5, pad: 2 },
+  { row: 4.1, gh: 3.7, dgap: 0.6, fs: 8, lh: 3.3, pad: 1.7 },
+  { row: 3.9, gh: 3.5, dgap: 0.4, fs: 7.8, lh: 3.15, pad: 1.5 },
 ]
 
 function makePdf({ form, nut, routine, menu }, T) {
@@ -75,7 +77,8 @@ function makePdf({ form, nut, routine, menu }, T) {
     y += 1.5
   })
   row(['Total del dia', `${menu.total.kcal} kcal`, `Proteina ${menu.total.p}g | Carbos ${menu.total.c}g | Grasas ${menu.total.f}g`], [66, 24, 88], { bold: true, color: LIME })
-  text('Carnes y avena se pesan en crudo; arroz, papa y camote se pesan ya cocidos.', M, 8, 'normal', GREY); y += 3.5
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(8)
+  doc.splitTextToSize('Valores nutricionales basados en USDA FoodData Central / Tabla Peruana (INS). Carnes y avena se pesan en crudo; arroz, papa y camote cocidos.', CW).forEach((ln) => { text(ln, M, 8, 'normal', GREY); y += 3.5 })
   text('Si reemplazas arroz cocido por papa o camote cocido, aumenta un 25% el peso para mantener los mismos carbohidratos.', M, 8, 'normal', GREY); y += 3.5
   if (menu.gap) { text(`Por los topes de porcion y grasa por comida, este menu queda ~${menu.gap.kcal} kcal bajo tu objetivo: completa con arroz o avena extra en el dia.`, M, 8, 'normal', [170, 110, 0]); y += 3.5 }
   y += 0.5

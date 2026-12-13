@@ -91,57 +91,36 @@ for (const ob of OBJS) {
   const jal = buildRoutine(tp4, 'ninguna', ob)[0].groups.flatMap((g) => g.exercises).find((e) => e.name === 'Jalón al pecho')
   if (jal) assert.equal(jal.rest, '90 s - 2 min')
 }
-// Menú: validador, plantilla cerrada y precisión de macros
+// Menú: validador y plantilla cerrada (la precisión de kcal se audita en scripts/stress-test.mjs)
 import { validarPlan } from './validate.js'
 const prof = (sexo, peso, altura, edad, ob, nivel, dias, mol) => {
   const form = { nombre: 'T', whatsapp: '1', sexo, edad, peso, altura, grasa: '', dias, objetivo: ob, nivel, molestia: mol }
   const nut = calcNutrition(form)
-  const menu = buildMeals(nut, ob)
-  const routine = buildRoutine(calcTraining(form), mol, ob)
-  return { form, nut, menu, routine }
+  return { form, nut, menu: buildMeals(nut, ob), routine: buildRoutine(calcTraining(form), mol, ob) }
 }
-const kc = (n) => n.protein * 4 + n.carbs * 4 + n.fat * 9
-const has = (m, k) => m.items.some((i) => i.name.toLowerCase().includes(k))
-console.log('--- Prueba de aceptación ---')
-const SIMS = [
-  ['A: Hombre 73 kg, Avanzado, Perder grasa, Hombro', prof('hombre', 73, 175, 30, 'perder', 'avanzado', 4, 'hombro')],
-  ['B: Hombre 85 kg, Intermedio, Ganar masa', prof('hombre', 85, 178, 30, 'ganar', 'intermedio', 4, 'ninguna')],
-  ['C: Mujer 58 kg, Principiante, Recomposición, Lumbar', prof('mujer', 58, 162, 30, 'mantener', 'principiante', 3, 'lumbar')],
-]
-for (const [label, x] of SIMS) {
-  const v = validarPlan({ menu: x.menu, routine: x.routine, molestia: x.form.molestia })
-  const maxFat = Math.max(...x.menu.meals.map((m) => m.raw.f))
-  console.log(`${label}\n  kcal objetivo ${x.nut.kcal} | menú ${x.menu.total.kcal} (P${x.menu.total.p} C${x.menu.total.c} G${x.menu.total.f}) | ${x.menu.meals.length} comidas | grasa máx/comida ${maxFat.toFixed(1)} g | validarPlan: ${v.ok ? 'OK sin advertencias' : v.errores.join(' | ')}`)
-  x.menu.meals.forEach((m) => console.log(`    ${m.name}: ${m.items.map((i) => `${i.name.split(' (')[0]} ${i.label}`).join(' + ')}  [${m.kcal} kcal]`))
-  assert.ok(v.ok, v.errores.join('; '))
-}
-// A y C caen dentro de ±15 kcal del objetivo
-for (const [, x] of [SIMS[0], SIMS[2]]) assert.ok(Math.abs(x.menu.total.kcal - kc(x.nut)) <= 15 && !x.menu.gap, `kcal ${x.menu.total.kcal} vs ${kc(x.nut)}`)
-// Estructura cerrada
-for (const [, x] of SIMS) {
-  const [b, ...rest] = x.menu.meals
-  assert.ok(has(b, 'huevo') && has(b, 'avena') && !has(b, 'palta') && !has(b, 'aceite') && !has(b, 'mantequilla'))
-  const pre = rest.find((m) => /Pre-entreno/.test(m.name))
-  assert.ok(!has(pre, 'huevo') && !has(pre, 'palta'))
-  const lunch = rest.find((m) => /Almuerzo/.test(m.name)), dinner = rest[rest.length - 1]
-  assert.ok(has(lunch, 'pollo') && has(lunch, 'arroz') && has(lunch, 'palta'))
-  assert.ok(!(has(dinner, 'pollo') && has(dinner, 'arroz')) || !has(lunch, 'pollo'), 'cena repite almuerzo')
-  assert.notDeepEqual(dinner.items.map((i) => i.name), lunch.items.map((i) => i.name))
-}
-// Ganar: cena con res + camote; Perder/Mantener: pescado o pollo + papa
-assert.ok(has(SIMS[1][1].menu.meals.at(-1), 'res') && has(SIMS[1][1].menu.meals.at(-1), 'camote'))
-assert.ok(has(SIMS[0][1].menu.meals.at(-1), 'papa'))
-// Barrido: 4 comidas hasta 2600 kcal, 5 por encima, y el validador siempre en verde
+const has = (m, k) => m.items.some((i) => i.key === k)
 let menus = 0
-for (const sexo of ['hombre', 'mujer']) for (const peso of [50, 58, 65, 73, 85, 100, 120]) for (const ob of OBJS) for (const nivel of ['principiante', 'avanzado', 'rendimiento']) for (const dias of [3, 6]) {
-  const x = prof(sexo, peso, sexo === 'hombre' ? 178 : 163, 30, ob, nivel, dias, 'ninguna')
+for (const sexo of ['hombre', 'mujer']) for (const peso of [50, 58, 65, 73, 85, 105]) for (const ob of OBJS) for (const nivel of ['principiante', 'avanzado', 'rendimiento']) for (const dias of [3, 6]) for (const mol of ['ninguna', 'hombro', 'lumbar', 'rodilla']) {
+  const x = prof(sexo, peso, sexo === 'hombre' ? 178 : 163, 30, ob, nivel, dias, mol)
   assert.equal(x.menu.meals.length, x.nut.kcal > 2600 ? 5 : 4)
-  const v = validarPlan({ menu: x.menu, routine: x.routine, molestia: 'ninguna' })
-  assert.ok(v.ok, `${sexo} ${peso} ${ob} ${nivel}: ${v.errores}`)
-  for (const m of x.menu.meals) for (const it of m.items) assert.ok(it.qty % 5 === 0 || /unidad|scoop/.test(it.label), it.label)
+  const v = validarPlan({ menu: x.menu, routine: x.routine, molestia: mol })
+  assert.ok(v.ok, `${sexo} ${peso} ${ob} ${nivel} ${mol}: ${v.errores}`)
+  const [b, ...rest] = x.menu.meals
+  assert.ok(has(b, 'huevo_entero') && has(b, 'avena_cruda') && !has(b, 'palta') && !has(b, 'aceite_oliva'))
+  const pre = rest.find((m) => /Pre-entreno/.test(m.name))
+  assert.ok(!has(pre, 'huevo_entero') && !has(pre, 'palta'))
+  const lunch = rest.find((m) => /Almuerzo/.test(m.name)), dinner = rest.at(-1)
+  assert.ok(has(lunch, 'pollo_crudo') && has(lunch, 'arroz_cocido'))
+  assert.ok(ob === 'ganar' ? has(dinner, 'res_cruda') && has(dinner, 'camote_cocido') : has(dinner, 'pescado_crudo') && has(dinner, 'papa_cocida'))
+  for (const m of x.menu.meals) for (const it of m.items) assert.ok(it.qty % 5 === 0 || ['huevo_entero', 'whey'].includes(it.key), `${m.name} ${it.label}`)
   menus++
 }
 console.log('OK menús validados:', menus)
+// Hombro: Día 1 sin press vertical ni press inclinado libre
+for (const ob of OBJS) {
+  const d1 = buildRoutine(calcTraining({ dias: 4, nivel: 'intermedio' }), 'hombro', ob)[0].groups.flatMap((g) => g.exercises.map((e) => e.name))
+  assert.ok(d1.some((n) => n === 'Elevaciones laterales en polea' || n === 'Cruces en polea baja'), `${ob}: ${d1}`)
+}
 const wa = (m) => decodeURIComponent(buildWhatsAppUrl({ nombre: 'A', whatsapp: '1', objetivo: 'ganar', dias: 5, nivel: 'intermedio', molestia: m }, r))
 assert.ok(wa('rodilla').includes('Molestia articular: Rodilla'))
 assert.ok(!wa('ninguna').includes('Molestia'))

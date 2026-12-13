@@ -89,9 +89,9 @@ const SWAPS = {
     'Press de pecho con mancuernas': ['Press de pecho en máquina', S],
     'Press inclinado con mancuernas': ['Cruces en polea baja', I],
     'Elevaciones laterales con mancuernas': ['Elevaciones laterales en polea', I],
-    'Press cerrado con barra': ['Press francés con mancuernas (agarre neutro)', S],
-    'Press francés con barra Z': ['Press francés con mancuernas (agarre neutro)', S],
-    'Fondos en máquina': ['Press francés con mancuernas (agarre neutro)', S],
+    'Press cerrado con barra': ['Jalón de tríceps en polea (agarre neutro)', S],
+    'Press francés con barra Z': ['Jalón de tríceps en polea (agarre neutro)', S],
+    'Fondos en máquina': ['Jalón de tríceps en polea (agarre neutro)', S],
   },
   lumbar: {
     ...Object.fromEntries(['Sentadilla con barra', 'Sentadilla frontal con barra', 'Sentadilla hack en máquina', 'Sentadilla en Smith'].map((n) => [n, ['Prensa de piernas', S]])),
@@ -142,31 +142,176 @@ export function buildRoutine(plan, molestia = 'ninguna', objetivo = 'mantener') 
 }
 
 // ---------- Menú ----------
-// Tabla nutricional por 100 g (pollo, res y avena en crudo; arroz, papa y camote ya cocidos).
-// Huevo, clara y whey van por unidad (whey = 1 scoop de 30 g).
-const F = {
-  pollo: { n: 'Pechuga de pollo (en crudo)', p: 22, c: 0, f: 2 },
-  res: { n: 'Carne magra de res (cruda)', p: 21, c: 0, f: 5 },
-  pescado: { n: 'Pescado blanco (en crudo)', p: 20, c: 0, f: 1.5 },
-  arroz: { n: 'Arroz blanco (cocido)', p: 2.5, c: 28, f: 0.3 },
-  papa: { n: 'Papa (cocida)', p: 2, c: 20, f: 0.1 },
-  camote: { n: 'Camote (cocido)', p: 1.6, c: 21, f: 0.1 },
-  avena: { n: 'Avena (en hojuelas, cruda)', p: 12, c: 60, f: 7 },
-  palta: { n: 'Palta', p: 2, c: 2, f: 15 },
-  huevo: { n: 'Huevo entero', p: 6, c: 0.5, f: 5 }, // por unidad
-  claras: { n: 'Claras de huevo', p: 11, c: 0.7, f: 0 }, // por 100 g
-  aceite: { n: 'Aceite de oliva (10 ml)', p: 0, c: 0, f: 10 }, // por 10 ml
-  whey: { n: 'Proteína whey', p: 24, c: 2, f: 1.5 }, // por scoop
-}
-const UNITS = new Set(['huevo', 'whey'])
+// Motor determinista: reparte los macros del día por comida (% fijos), resuelve cada comida en cascada
+// (carbohidrato → proteína → grasa) y cierra con una pasada fina. Solo gramos en múltiplos de 5 g.
+import { FOODS, macrosOf } from './foods.js'
 
-const macrosOf = (key, qty) => {
-  const m = F[key]
-  const k = UNITS.has(key) ? qty : qty / 100
-  return { p: m.p * k, c: m.c * k, f: m.f * k }
+export const TABLA_NUTRICIONAL = FOODS
+
+// Reparto de macros por comida: [P, C, G]
+const SHARES4 = { B: [0.22, 0.22, 0.28], L: [0.28, 0.30, 0.32], P: [0.22, 0.23, 0.10], D: [0.28, 0.25, 0.30] }
+const SHARES5 = { B: [0.18, 0.18, 0.26], M: [0.18, 0.20, 0.14], L: [0.24, 0.24, 0.26], P: [0.16, 0.18, 0.08], D: [0.24, 0.20, 0.26] }
+
+const MAX = { meat: 240, starch: 260, camotePre: 160, avena: 90, avenaPre5: 75, palta: [20, 90], fatMeal: 21.5, fatPre: 11.5 }
+const r5 = (x) => Math.round(x / 5) * 5
+const r10 = (x) => Math.round(x / 10) * 10
+const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x))
+const per = (key, g) => FOODS[key][g] / 100 // por gramo
+
+const tot = (items) => items.reduce((a, [k, q]) => { const m = macrosOf(k, q); return { p: a.p + m.p, c: a.c + m.c, f: a.f + m.f } }, { p: 0, c: 0, f: 0 })
+
+const claraLabel = (q) => `${q} g (~${Math.max(1, Math.round(q / 30))} claras)`
+const unitLabel = (k, q) => {
+  if (k === 'huevo_entero') return `${q} ${q === 1 ? 'unidad' : 'unidades'}`
+  if (k === 'whey') return `${q} ${q === 1 ? 'scoop' : 'scoops'} (30 g)`
+  if (k === 'claras') return claraLabel(q)
+  return `${q} g`
 }
 
-export { F as TABLA_NUTRICIONAL }
+// Convierte [{name, items:[[clave, cantidad]]}] en comidas con macros y kcal (P*4 + C*4 + G*9)
+function summarize(raw) {
+  const meals = raw.map((m) => {
+    const items = m.items.filter(([, q]) => q > 0).map(([k, q]) => ({ key: k, name: FOODS[k].label, qty: q, label: unitLabel(k, q) }))
+    const t = tot(items.map((i) => [i.key, i.qty]))
+    return { name: m.name, items, raw: t, p: Math.round(t.p), c: Math.round(t.c), f: Math.round(t.f), kcal: Math.round(t.p * 4 + t.c * 4 + t.f * 9) }
+  })
+  const T = meals.reduce((a, m) => ({ p: a.p + m.raw.p, c: a.c + m.raw.c, f: a.f + m.raw.f }), { p: 0, c: 0, f: 0 })
+  return { meals, total: { p: Math.round(T.p), c: Math.round(T.c), f: Math.round(T.f), kcal: Math.round(T.p * 4 + T.c * 4 + T.f * 9) }, rawTotal: T }
+}
+
+export function buildMeals(nut, objetivo = 'mantener') {
+  const five = nut.kcal > 2600
+  const S = five ? SHARES5 : SHARES4
+  const ganar = objetivo === 'ganar'
+  const carbD = ganar ? 'camote_cocido' : 'papa_cocida'
+  const protD = ganar ? 'res_cruda' : 'pescado_crudo'
+  const T = (id) => ({ p: S[id][0] * nut.protein, c: S[id][1] * nut.carbs, g: S[id][2] * nut.fat })
+  const meat = (key, rem) => clamp(r5(Math.max(0, rem) / per(key, 'P')), 60, MAX.meat)
+
+  const meals = {}
+  let wheyUsed = false
+
+  // Desayuno: avena → huevos (1-3, ≤85% de la grasa restante) → claras. Nunca palta ni aceite.
+  {
+    const t = T('B')
+    const av = clamp(r5(t.c / per('avena_cruda', 'C')), 30, MAX.avena)
+    const a = macrosOf('avena_cruda', av)
+    const gRem = t.g - a.f
+    let n = 1
+    for (let k = 3; k >= 1; k--) if (k * FOODS.huevo_entero.G <= 0.85 * Math.max(0, gRem)) { n = k; break }
+    const pRem = t.p - a.p - n * FOODS.huevo_entero.P
+    const cl = pRem > 0 ? clamp(r10(pRem / per('claras', 'P')), 0, 300) : 0
+    meals.B = [['huevo_entero', n], ['claras', cl], ['avena_cruda', av]]
+  }
+
+  // Media mañana (5 comidas): whey o pollo + arroz; palta solo si falta grasa
+  if (five) {
+    const t = T('M')
+    const ar = clamp(r5(t.c / per('arroz_cocido', 'C')), 0, MAX.starch)
+    const a = macrosOf('arroz_cocido', ar)
+    const pRem = t.p - a.p
+    let prot
+    if (pRem <= 32) { prot = ['whey', 1]; wheyUsed = true } else prot = ['pollo_crudo', meat('pollo_crudo', pRem)]
+    meals.M = [prot, ['arroz_cocido', ar]]
+  }
+
+  // Almuerzo: arroz → pollo → palta
+  {
+    const t = T('L')
+    const ar = clamp(r5(t.c / per('arroz_cocido', 'C')), 0, MAX.starch)
+    const a = macrosOf('arroz_cocido', ar)
+    meals.L = [['pollo_crudo', meat('pollo_crudo', t.p - a.p)], ['arroz_cocido', ar]]
+  }
+
+  // Pre-entreno: ligero. Whey (o pollo si ya hubo whey o falta mucha proteína) + avena (ganar) o camote (resto)
+  {
+    const t = T('P')
+    const carb = ganar ? 'avena_cruda' : 'camote_cocido'
+    const cap = ganar ? (five ? MAX.avenaPre5 : MAX.avena) : MAX.camotePre
+    let c = clamp(r5(t.c / per(carb, 'C')), 0, cap)
+    const a = macrosOf(carb, c)
+    const pRem = t.p - a.p
+    const useWhey = !wheyUsed && pRem <= 32
+    const prot = useWhey ? ['whey', 1] : ['pollo_crudo', meat('pollo_crudo', pRem)]
+    // bajo en grasa: si se pasa de ~11.5 g se baja el carbohidrato graso (avena) en pasos de 5 g
+    while (tot([prot, [carb, c]]).f > MAX.fatPre && c > 20) c -= 5
+    meals.P = [prot, [carb, c]]
+  }
+
+  // Cena (distinta al almuerzo): carbohidrato → proteína → palta
+  {
+    const t = T('D')
+    const cd = clamp(r5(t.c / per(carbD, 'C')), 0, MAX.starch)
+    const a = macrosOf(carbD, cd)
+    meals.D = [[protD, meat(protD, t.p - a.p)], [carbD, cd]]
+  }
+
+  // Paso C — Grasa: solo almuerzo, media mañana y cena, si la grasa restante es >= 3 g (palta 20-90 g, sin pasar 21.5 g de grasa por comida)
+  const addPalta = (id) => {
+    const t = T(id)
+    const gRem = t.g - tot(meals[id]).f
+    if (gRem < 3) return
+    const room = Math.floor((MAX.fatMeal - tot(meals[id]).f) / per('palta', 'G') / 5) * 5
+    const g = Math.min(clamp(r5(gRem / per('palta', 'G')), MAX.palta[0], MAX.palta[1]), room)
+    if (g >= MAX.palta[0]) meals[id].push(['palta', g])
+  }
+  ;['L', 'D'].forEach(addPalta)
+  if (five) addPalta('M')
+
+  // Cierre: segunda pasada fina sobre arroz/papa/camote de almuerzo y cena y sobre la palta
+  const order = five ? ['B', 'M', 'L', 'P', 'D'] : ['B', 'L', 'P', 'D']
+  const dayTot = () => order.reduce((a, id) => { const m = tot(meals[id]); return { p: a.p + m.p, c: a.c + m.c, f: a.f + m.f } }, { p: 0, c: 0, f: 0 })
+  const target = { p: nut.protein, c: nut.carbs, f: nut.fat }
+  const J = () => { const d = dayTot(); return Math.abs(d.p - target.p) * 4 + Math.abs(d.c - target.c) * 4 + Math.abs(d.f - target.f) * 9 }
+  const find = (id, key) => meals[id].find(([k]) => k === key)
+  // Palancas de la pasada fina: [comida, alimento, mín, máx, paso]
+  const levers = [
+    ['L', 'arroz_cocido', 0, MAX.starch, 5], ['D', carbD, 0, MAX.starch, 5],
+    ['L', 'pollo_crudo', 60, MAX.meat, 5], ['D', protD, 60, MAX.meat, 5],
+    ['L', 'palta', 0, MAX.palta[1], 5], ['D', 'palta', 0, MAX.palta[1], 5],
+    ['B', 'avena_cruda', 30, MAX.avena, 5], ['B', 'claras', 0, 300, 10], ['B', 'huevo_entero', 1, 3, 1],
+    ['P', ganar ? 'avena_cruda' : 'camote_cocido', 0, ganar ? (five ? MAX.avenaPre5 : MAX.avena) : MAX.camotePre, 5],
+  ]
+  if (five) { levers.push(['M', 'palta', 0, MAX.palta[1], 5], ['M', 'arroz_cocido', 0, MAX.starch, 5]) }
+  const fatOk = (id) => tot(meals[id]).f <= (id === 'P' ? MAX.fatPre : MAX.fatMeal) + 1e-9
+  const noFatWithEgg = (id) => id !== 'B' || !meals.B.some(([k, q]) => k === 'palta' && q > 0)
+  for (let it = 0; it < 400; it++) {
+    const base = J()
+    let best = null
+    for (const [id, key, lo, hi, step] of levers) {
+      for (const d of [-step, step]) {
+        let row = find(id, key)
+        const had = !!row
+        const old = row ? row[1] : 0
+        let nv = old + d
+        if (key === 'palta') { if (old === 0 && d > 0) nv = MAX.palta[0]; else if (old === MAX.palta[0] && d < 0) nv = 0 }
+        if (nv < lo || nv > hi) continue
+        if (!row) { row = [key, 0]; meals[id].push(row) }
+        row[1] = nv
+        const j = fatOk(id) && noFatWithEgg(id) ? J() : Infinity
+        row[1] = old
+        if (!had) meals[id].pop()
+        if (j < base - 1e-9 && (!best || j < best.j)) best = { id, key, nv, j }
+      }
+    }
+    if (!best) break
+    let row = find(best.id, best.key)
+    if (!row) { row = [best.key, 0]; meals[best.id].push(row) }
+    row[1] = best.nv
+  }
+
+  const names = five
+    ? ['Comida 1 · Desayuno', 'Comida 2 · Media mañana', 'Comida 3 · Almuerzo', 'Comida 4 · Merienda / Pre-entreno', 'Comida 5 · Cena']
+    : ['Comida 1 · Desayuno', 'Comida 2 · Almuerzo', 'Comida 3 · Merienda / Pre-entreno', 'Comida 4 · Cena']
+  const res = summarize(order.map((id, i) => ({ name: names[i], items: meals[id] })))
+  const d = res.rawTotal
+  const kcalErr = (d.p - target.p) * 4 + (d.c - target.c) * 4 + (d.f - target.f) * 9
+  // Si los topes de porción impiden alcanzar el objetivo del día, se informa el faltante en vez de inflar porciones
+  if (Math.abs(kcalErr) > 20 || Math.abs(d.p - target.p) > 4) res.gap = { kcal: Math.round(-kcalErr), c: Math.round(target.c - d.c), p: Math.round(target.p - d.p), f: Math.round(target.f - d.f) }
+  delete res.rawTotal
+  return res
+}
+
 export const EXCHANGES = [
   { base: '100 g de pechuga de pollo (cruda)', options: ['100 g de carne magra de res (cruda)', '120 g de pescado blanco (crudo)', '1 lata de atún al agua escurrida', '1 scoop de proteína whey'] },
   { base: '2 huevos enteros', options: ['½ scoop de proteína whey + 10 g de mantequilla de maní/almendras', '4 claras de huevo + 30 g extra de palta', '60 g de queso fresco light + 20 g extra de palta', '60 g de pechuga de pollo (cruda) + 30 g extra de palta'] },
@@ -174,152 +319,3 @@ export const EXCHANGES = [
   { base: '30 g de palta', options: ['5 ml (1 cdta) de aceite de oliva', '10 g de maní o almendras', '1 huevo entero extra'] },
 ]
 
-const unitLabel = (k, q) => {
-  if (k === 'huevo') return `${q} ${q === 1 ? 'unidad' : 'unidades'}`
-  if (k === 'whey') return `${q} ${q === 1 ? 'scoop' : 'scoops'} (30 g)`
-  return `${q} g`
-}
-
-// Convierte [{name, items:[[clave, cantidad]]}] en comidas con macros y kcal (P*4 + C*4 + G*9).
-// Los totales del día se suman sin redondear para que coincidan con el objetivo.
-function summarize(raw) {
-  const meals = raw.map((m) => {
-    const items = m.items.filter(([, q]) => q > 0).map(([k, q]) => ({ key: k, name: F[k].n, qty: q, label: unitLabel(k, q) }))
-    const t = items.reduce((a, it) => {
-      const x = macrosOf(it.key, it.qty)
-      return { p: a.p + x.p, c: a.c + x.c, f: a.f + x.f }
-    }, { p: 0, c: 0, f: 0 })
-    return { name: m.name, items, raw: t, p: Math.round(t.p), c: Math.round(t.c), f: Math.round(t.f), kcal: Math.round(t.p * 4 + t.c * 4 + t.f * 9) }
-  })
-  const T = meals.reduce((a, m) => ({ p: a.p + m.raw.p, c: a.c + m.raw.c, f: a.f + m.raw.f }), { p: 0, c: 0, f: 0 })
-  return { meals, total: { p: Math.round(T.p), c: Math.round(T.c), f: Math.round(T.f), kcal: Math.round(T.p * 4 + T.c * 4 + T.f * 9) } }
-}
-
-// Topes obligatorios por comida
-const CAP = { meat: 240, starch: 260, fat: 20 }
-const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x))
-const r5n = (x) => Math.round(x / 5) * 5
-
-// Resuelve una variante concreta de la plantilla: reparte gramos (múltiplos de 5) para clavar los macros del día
-function solveVariant(nut, V) {
-  const { five } = V
-  const L = []
-  const lever = (id, key, min, max, base, g, meal) => L.push({ id, key, min, max, base, g, meal })
-  lever('avena', 'avena', 40, 85, 65, 'c', 'B')
-  if (V.extra === 'claras') lever('claras', 'claras', 0, 250, 100, 'p', 'B')
-  if (five) {
-    if (V.mmC !== 'avena') lever('mmArroz', 'arroz', 150, 220, 180, 'c', 'M')
-    if (V.mmC !== 'arroz') lever('mmAvena', 'avena', 50, 70, 60, 'c', 'M')
-  }
-  lever('polloL', 'pollo', 80, CAP.meat, 200, 'p', 'L')
-  lever('arrozL', 'arroz', 60, CAP.starch, 200, 'c', 'L')
-  lever('paltaL', 'palta', 0, 300, 60, 'f', 'L')
-  if (V.preP === 'pollo') lever('prePollo', 'pollo', 100, 130, 115, 'p', 'P')
-  if (V.preC !== 'camote') lever('preAvena', 'avena', 40, 65, 50, 'c', 'P')
-  if (V.preC !== 'avena') lever('preCamote', 'camote', 40, 150, 100, 'c', 'P')
-  lever('resD', V.dinP, 80, CAP.meat, 200, 'p', 'D')
-  lever('carbD', V.dinC, 60, CAP.starch, 200, 'c', 'D')
-  lever('paltaD', 'palta', 0, 300, 40, 'f', 'D')
-
-  const v = Object.fromEntries(L.map((l) => [l.id, l.base]))
-  const spec = () => {
-    const B = [['huevo', V.eggs]]
-    if (V.extra === 'claras') B.push(['claras', v.claras])
-    B.push(['avena', v.avena])
-    const out = { B }
-    if (five) out.M = [V.mmP === 'whey' ? ['whey', 1] : ['pollo', 120], ['arroz', v.mmArroz || 0], ['avena', v.mmAvena || 0]]
-    out.L = [['pollo', v.polloL], ['arroz', v.arrozL], ['palta', v.paltaL]]
-    out.P = [V.preP === 'whey' ? ['whey', 1] : ['pollo', v.prePollo], ['avena', v.preAvena || 0], ['camote', v.preCamote || 0]]
-    out.D = [[V.dinP, v.resD], [V.dinC, v.carbD], ['palta', v.paltaD]]
-    return out
-  }
-  const mt = (items) => items.reduce((a, [k, q]) => { const m = macrosOf(k, q); return { p: a.p + m.p, c: a.c + m.c, f: a.f + m.f } }, { p: 0, c: 0, f: 0 })
-  const dayTot = () => Object.values(spec()).reduce((a, it) => { const m = mt(it); return { p: a.p + m.p, c: a.c + m.c, f: a.f + m.f } }, { p: 0, c: 0, f: 0 })
-  const pg = (l, g) => macrosOf(l.key, 100)[g] / 100
-
-  // Tope de 20 g de grasa por comida: limita avena (desayuno) y palta (almuerzo/cena)
-  const bound = (l) => {
-    if (l.id === 'avena' || l.id === 'paltaL' || l.id === 'paltaD') {
-      const meal = l.meal === 'B' ? 'B' : l.meal
-      const other = mt(spec()[meal].filter(([k, q], idx) => !(k === l.key && (l.id !== 'avena' || true) && spec()[meal][idx][1] === v[l.id] && k === l.key))).f
-      const rest = mt(spec()[meal]).f - macrosOf(l.key, v[l.id]).f
-      const hi = Math.floor(((CAP.fat - rest) / (F[l.key].f / 100) + 1e-6) / 5) * 5
-      return [l.min, Math.max(l.min, Math.min(l.max, hi))]
-    }
-    return [l.min, l.max]
-  }
-  const fill = (group, macro, target) => {
-    const f = (t) => group.reduce((a, l) => { const [lo, hi] = bound(l); return a + clamp(l.base * t, lo, hi) * pg(l, macro) }, 0)
-    let lo = 0, hi = 80
-    for (let i = 0; i < 50; i++) { const mid = (lo + hi) / 2; if (f(mid) < target) lo = mid; else hi = mid }
-    group.forEach((l) => { const [a, b] = bound(l); v[l.id] = clamp(l.base * hi, a, b) })
-  }
-  const target = { p: nut.protein, c: nut.carbs, f: nut.fat }
-  for (let pass = 0; pass < 8; pass++) for (const g of ['p', 'c', 'f']) {
-    const grp = L.filter((l) => l.g === g)
-    const cur = grp.reduce((a, l) => a + v[l.id] * pg(l, g), 0)
-    fill(grp, g, Math.max(0, target[g] - (dayTot()[g] - cur)))
-  }
-  L.forEach((l) => { v[l.id] = clamp(r5n(v[l.id]), ...bound(l)) })
-  const err = () => { const t = dayTot(); return { p: t.p - target.p, c: t.c - target.c, f: t.f - target.f } }
-  const J = () => { const e = err(); return Math.abs(e.p) * 4 + Math.abs(e.c) * 4 + Math.abs(e.f) * 9 }
-  for (let it = 0; it < 200; it++) {
-    const base = J()
-    let best = null
-    for (const l of L) for (const d of [-5, 5]) {
-      const old = v[l.id], nv = old + d
-      const [lo, hi] = bound(l)
-      if (nv < lo || nv > hi) continue
-      v[l.id] = nv
-      const j = J()
-      v[l.id] = old
-      if (j < base - 1e-9 && (!best || j < best.j)) best = { id: l.id, nv, j }
-    }
-    if (!best) break
-    v[best.id] = best.nv
-  }
-  const e = err()
-  const fatOk = Object.values(spec()).every((it) => mt(it).f <= CAP.fat + 1e-6)
-  return { items: spec(), score: J(), err: e, fatOk }
-}
-
-// Variantes válidas de la plantilla cerrada; se elige la que mejor clava los macros con menos "extras".
-function variants(nut, objetivo) {
-  const five = nut.kcal > 2600
-  const out = []
-  const ganar = objetivo === 'ganar'
-  const dinC = ganar ? 'camote' : 'papa'
-  const dinPs = ganar ? ['res'] : ['pescado', 'pollo']
-  for (const eggs of [2, 3]) for (const extra of ['none', 'claras']) {
-    const mmPs = five ? ['whey', 'pollo'] : [null]
-    for (const mmP of mmPs) for (const mmC of (five ? ['arroz', 'avena', 'ambos'] : [null])) {
-      const prePs = ['whey', 'pollo'].filter((x) => x !== mmP)
-      for (const preP of prePs) for (const preC of ['avena', 'camote', 'ambos']) for (const dinP of dinPs) {
-        const pen = (extra !== 'none' ? 6 : 0) + (mmC === 'ambos' ? 5 : 0) + (preC === 'ambos' ? 5 : 0) + (dinP === 'pollo' ? 3 : 0) +
-          (preP === 'pollo' ? 2 : 0) + (preC === 'avena' ? 2 : 0) + (mmC === 'avena' ? 2 : 0) + (eggs === (nut.fat >= 60 ? 3 : 2) ? 0 : 4)
-        out.push({ five, eggs, extra, mmP, mmC, preP, preC, dinC, dinP, pen })
-      }
-    }
-  }
-  return out
-}
-
-export function buildMeals(nut, objetivo = 'mantener') {
-  let best = null
-  for (const V of variants(nut, objetivo)) {
-    const r = solveVariant(nut, V)
-    if (!r.fatOk) continue
-    r.total = r.score + V.pen
-    if (!best || r.total < best.total) best = { ...r, V }
-  }
-  const { five } = best.V
-  const names = five
-    ? ['Comida 1 · Desayuno', 'Comida 2 · Media mañana', 'Comida 3 · Almuerzo', 'Comida 4 · Merienda / Pre-entreno', 'Comida 5 · Cena']
-    : ['Comida 1 · Desayuno', 'Comida 2 · Almuerzo', 'Comida 3 · Merienda / Pre-entreno', 'Comida 4 · Cena']
-  const order = five ? ['B', 'M', 'L', 'P', 'D'] : ['B', 'L', 'P', 'D']
-  const res = summarize(order.map((k, i) => ({ name: names[i], items: best.items[k] })))
-  const kcalErr = best.err.p * 4 + best.err.c * 4 + best.err.f * 9
-  // Si los topes por comida no alcanzan para el objetivo del día, se informa el faltante en vez de inflar porciones
-  if (Math.abs(kcalErr) > 15) res.gap = { kcal: Math.round(-kcalErr), c: Math.round(-best.err.c), p: Math.round(-best.err.p), f: Math.round(-best.err.f) }
-  return res
-}
