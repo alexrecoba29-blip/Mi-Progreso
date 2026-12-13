@@ -14,6 +14,11 @@ export const FOODS = {
   camote_cocido: { label: 'Camote sancochado (cocido)', unit: 'g', P: 1.4, C: 17.7, G: 0.1 },
   palta: { label: 'Palta Hass', unit: 'g', P: 2.0, C: 2.0, G: 16.0 },
   aceite_oliva: { label: 'Aceite de oliva', unit: 'ml', P: 0, C: 0, G: 92.0 },
+  // Solo para el menú generado por IA (el generador local no los usa)
+  platano_seda: { label: 'Plátano de seda', unit: 'g', P: 1.1, C: 22.8, G: 0.3 },
+  pan_integral: { label: 'Pan integral', unit: 'g', P: 12.9, C: 43.1, G: 4.2 },
+  manzana: { label: 'Manzana / fruta fresca', unit: 'g', P: 0.3, C: 13.8, G: 0.2 },
+  mantequilla_mani: { label: 'Mantequilla de maní', unit: 'g', P: 25.0, C: 20.0, G: 50.0 },
 }
 
 const PER_UNIT = new Set(['unidades', 'scoop'])

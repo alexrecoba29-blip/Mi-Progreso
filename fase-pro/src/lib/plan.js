@@ -168,7 +168,7 @@ const per = (key, g) => FOODS[key][g] / 100 // por gramo
 const tot = (items) => items.reduce((a, [k, q]) => { const m = macrosOf(k, q); return { p: a.p + m.p, c: a.c + m.c, f: a.f + m.f } }, { p: 0, c: 0, f: 0 })
 
 const claraLabel = (q) => `${q} g (~${Math.max(1, Math.round(q / 30))} claras)`
-const unitLabel = (k, q) => {
+export const unitLabel = (k, q) => {
   if (k === 'huevo_entero') return `${q} ${q === 1 ? 'unidad' : 'unidades'}`
   if (k === 'whey') return `${q} ${q === 1 ? 'scoop' : 'scoops'} (30 g)`
   if (k === 'claras') return claraLabel(q)
@@ -176,7 +176,7 @@ const unitLabel = (k, q) => {
 }
 
 // Convierte [{name, items:[[clave, cantidad]]}] en comidas con macros y kcal (P*4 + C*4 + G*9)
-function summarize(raw) {
+export function summarize(raw) {
   const meals = raw.map((m) => {
     const items = m.items.filter(([, q]) => q > 0).map(([k, q]) => ({ key: k, name: FOODS[k].label, qty: q, label: unitLabel(k, q) }))
     const t = tot(items.map((i) => [i.key, i.qty]))

@@ -4,19 +4,31 @@ import Coach from './components/Coach.jsx'
 import Results from './components/Results.jsx'
 import { calcNutrition, calcTraining } from './lib/calc.js'
 import { sendLead } from './lib/leads.js'
+import { pedirMenuIA } from './lib/dietaIA.js'
 
 export default function App() {
   const [result, setResult] = useState(null)
   const [coach, setCoach] = useState(false)
+  const [loading, setLoading] = useState(false)
 
-  const handleSubmit = (form) => {
+  const handleSubmit = async (form) => {
+    if (loading) return
     sendLead(form)
     const data = {
       sexo: form.sexo, edad: +form.edad, peso: +form.peso, altura: +form.altura,
       grasa: form.grasa, dias: +form.dias, objetivo: form.objetivo, nivel: form.nivel,
     }
-    setResult({ form: { ...form, dias: +form.dias }, nut: calcNutrition(data), plan: calcTraining(data) })
+    const nut = calcNutrition(data)
+    setLoading(true)
     window.scrollTo({ top: 0 })
+    // Menú con IA (12 s máx.). Si falla o tarda, Results usa el generador local.
+    try {
+      const menuIA = await pedirMenuIA(nut, form)
+      setResult({ form: { ...form, dias: +form.dias }, nut, plan: calcTraining(data), menuIA })
+    } finally {
+      setLoading(false)
+      window.scrollTo({ top: 0 })
+    }
   }
 
   return (
@@ -32,7 +44,13 @@ export default function App() {
         </button>
       </header>
       <main className="relative mx-auto max-w-xl px-5 pb-16 pt-6">
-        {result ? (
+        {loading ? (
+          <div className="card flex flex-col items-center gap-4 p-10 text-center" role="status" aria-live="polite">
+            <div className="h-10 w-10 animate-spin rounded-full border-4 border-white/15 border-t-volt" />
+            <p className="text-lg font-black">Diseñando tu alimentación con IA...</p>
+            <p className="text-xs text-white/40">Esto toma unos segundos.</p>
+          </div>
+        ) : result ? (
           <Results {...result} onReset={() => setResult(null)} />
         ) : (
           <Form onSubmit={handleSubmit} />

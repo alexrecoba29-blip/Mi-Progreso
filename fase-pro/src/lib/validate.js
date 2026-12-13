@@ -19,7 +19,7 @@ export function validarPlan({ menu, routine, molestia = 'ninguna' }) {
       if (!['huevo_entero', 'whey'].includes(it.key) && it.qty % 5 !== 0) errores.push(`${m.name}: ${it.name} no es múltiplo de 5 g`)
     }
     const has = (k) => m.items.some((it) => it.key === k)
-    if (has('huevo_entero') && (has('palta') || has('aceite_oliva'))) errores.push(`${m.name}: grasa extra junto a huevos enteros`)
+    if (has('huevo_entero') && (has('palta') || has('aceite_oliva') || has('mantequilla_mani'))) errores.push(`${m.name}: grasa extra junto a huevos enteros`)
     if (pre) {
       if (has('huevo_entero') || has('palta')) errores.push(`${m.name}: huevo entero o palta en el pre-entreno`)
       for (const it of m.items) {

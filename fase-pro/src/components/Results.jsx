@@ -17,13 +17,13 @@ function Macro({ label, value, unit, color, pct }) {
   )
 }
 
-export default function Results({ form, nut, plan, onReset }) {
+export default function Results({ form, nut, plan, menuIA, onReset }) {
   const goal = GOALS[form.objetivo]
   const pct = (g, k) => Math.round((g * k * 100) / nut.kcal)
   const url = buildWhatsAppUrl(form, nut)
   const first = form.nombre.trim().split(' ')[0]
   const routine = useMemo(() => buildRoutine(plan, form.molestia, form.objetivo), [plan, form.molestia, form.objetivo])
-  const menu = useMemo(() => buildMeals(nut, form.objetivo), [nut, form.objetivo])
+  const menu = useMemo(() => menuIA || buildMeals(nut, form.objetivo), [menuIA, nut, form.objetivo])
   const check = useMemo(() => validarPlan({ menu, routine, molestia: form.molestia }), [menu, routine, form.molestia])
 
   // Bloqueo: si el plan no pasa la validación no se muestran resultados ni PDF

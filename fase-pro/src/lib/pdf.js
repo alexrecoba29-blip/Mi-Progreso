@@ -69,7 +69,7 @@ function makePdf({ form, nut, routine, menu }, T) {
   text(`Calculo: ${nut.method} | Mantenimiento aprox. ${nut.tdee} kcal | Proteina ${nut.pPerKg} g/kg | Grasas ${nut.fatPct}% de las kcal`, M, 8.5, 'normal', GREY); y += 4
 
   // Menú
-  h2('Menu ejemplo (4 comidas)')
+  h2(`Menu ejemplo (${menu.meals.length} comidas)`)
   menu.meals.forEach((m) => {
     space(12 + m.items.length * 6)
     row([m.name, `${m.kcal} kcal`, `Proteina ${m.p}g | Carbos ${m.c}g | Grasas ${m.f}g`], [66, 24, 88], { bold: true, fill: [238, 241, 246] })
