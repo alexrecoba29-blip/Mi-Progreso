@@ -6,6 +6,7 @@ const ALMIDONES = ['arroz_cocido', 'papa_cocida', 'camote_cocido']
 
 export function validarPlan({ menu, routine, molestia = 'ninguna' }) {
   const errores = []
+  const starchCap = menu.caps?.starch || 260
 
   for (const m of menu.meals) {
     const pre = /Pre-entreno/.test(m.name)
@@ -13,7 +14,7 @@ export function validarPlan({ menu, routine, molestia = 'ninguna' }) {
     if (pre && m.raw.f > 12) errores.push(`${m.name}: ${m.raw.f.toFixed(1)} g de grasa en el pre-entreno (máx. 12 g)`)
     for (const it of m.items) {
       if (CARNES.includes(it.key) && it.qty > 240) errores.push(`${m.name}: ${it.qty} g de ${it.name} (máx. 240 g)`)
-      if (ALMIDONES.includes(it.key) && it.qty > 260) errores.push(`${m.name}: ${it.qty} g de ${it.name} (máx. 260 g)`)
+      if (ALMIDONES.includes(it.key) && it.qty > starchCap) errores.push(`${m.name}: ${it.qty} g de ${it.name} (máx. ${starchCap} g)`)
       if (!Number.isFinite(it.qty) || it.qty < 0) errores.push(`${m.name}: cantidad no válida`)
       if (!['huevo_entero', 'whey'].includes(it.key) && it.qty % 5 !== 0) errores.push(`${m.name}: ${it.name} no es múltiplo de 5 g`)
     }

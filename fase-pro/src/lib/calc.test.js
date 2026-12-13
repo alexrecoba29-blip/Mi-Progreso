@@ -102,7 +102,8 @@ const has = (m, k) => m.items.some((i) => i.key === k)
 let menus = 0
 for (const sexo of ['hombre', 'mujer']) for (const peso of [50, 58, 65, 73, 85, 105]) for (const ob of OBJS) for (const nivel of ['principiante', 'avanzado', 'rendimiento']) for (const dias of [3, 6]) for (const mol of ['ninguna', 'hombro', 'lumbar', 'rodilla']) {
   const x = prof(sexo, peso, sexo === 'hombre' ? 178 : 163, 30, ob, nivel, dias, mol)
-  assert.equal(x.menu.meals.length, x.nut.kcal > 2600 ? 5 : 4)
+  // 4 comidas hasta 2,600 kcal; 5 por encima (o si 4 no alcanzan para el objetivo aun con los topes ampliados)
+  assert.ok(x.nut.kcal > 2600 ? x.menu.meals.length === 5 : [4, 5].includes(x.menu.meals.length))
   const v = validarPlan({ menu: x.menu, routine: x.routine, molestia: mol })
   assert.ok(v.ok, `${sexo} ${peso} ${ob} ${nivel} ${mol}: ${v.errores}`)
   const [b, ...rest] = x.menu.meals

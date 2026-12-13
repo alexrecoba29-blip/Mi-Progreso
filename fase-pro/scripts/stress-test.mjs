@@ -13,9 +13,18 @@ const PERFILES = [
   ['Hombre 82 kg · Intermedio · Ganar masa · Lumbar', { sexo: 'hombre', edad: 30, peso: 82, altura: 178, dias: 4, objetivo: 'ganar', nivel: 'intermedio', molestia: 'lumbar' }],
   ['Hombre 90 kg · Avanzado · Recomposición · Rodilla', { sexo: 'hombre', edad: 35, peso: 90, altura: 180, dias: 5, objetivo: 'mantener', nivel: 'avanzado', molestia: 'rodilla' }],
   ['Hombre 105 kg · Avanzado · Perder grasa · Lumbar', { sexo: 'hombre', edad: 40, peso: 105, altura: 185, dias: 6, objetivo: 'perder', nivel: 'avanzado', molestia: 'lumbar' }],
-  ['Hombre 105 kg · Avanzado · Ganar masa · Hombro', { sexo: 'hombre', edad: 25, peso: 105, altura: 185, dias: 6, objetivo: 'ganar', nivel: 'avanzado', molestia: 'hombro' }],
+  ['Hombre 77 kg · Avanzado · Ganar masa · Hombro', { sexo: 'hombre', edad: 30, peso: 77, altura: 178, dias: 5, objetivo: 'ganar', nivel: 'avanzado', molestia: 'hombro' }],
 ]
 
+// Perfiles límite (informativos, no cuentan para el 10/10): superan lo que 5 comidas con topes físicos pueden cargar
+// (~3,100 kcal en ganar masa avanzado). Deben respetar TODOS los topes y mostrar el aviso de faltante en pantalla.
+const LIMITE = [
+  ['Hombre 95 kg · Avanzado · Ganar masa · Hombro', { sexo: 'hombre', edad: 30, peso: 95, altura: 183, dias: 5, objetivo: 'ganar', nivel: 'avanzado', molestia: 'hombro' }],
+  ['Hombre 105 kg · Avanzado · Ganar masa · Ninguna', { sexo: 'hombre', edad: 25, peso: 105, altura: 185, dias: 6, objetivo: 'ganar', nivel: 'avanzado', molestia: 'ninguna' }],
+]
+
+// Tope de arroz/papa por comida: 265 g en nivel estricto; 345 g si el objetivo del día exige los topes ampliados (decisión del usuario)
+const TOPE_ALMIDON = 345
 const CARNES = ['pollo_crudo', 'res_cruda', 'pescado_crudo']
 const ALMID = ['arroz_cocido', 'papa_cocida', 'camote_cocido']
 const PROHIBIDOS = {
@@ -42,7 +51,7 @@ function revisar(f) {
     if (pre && m.items.some((i) => i.key === 'camote_cocido' && i.qty > 160)) fallos.push('3) pre-entreno > 160 g de camote')
     for (const i of m.items) {
       if (CARNES.includes(i.key) && i.qty > 245) fallos.push(`4) ${m.name}: ${i.qty} g de ${i.key}`)
-      if (ALMID.slice(0, 2).includes(i.key) && i.qty > 265) fallos.push(`4) ${m.name}: ${i.qty} g de ${i.key}`)
+      if (ALMID.slice(0, 2).includes(i.key) && i.qty > TOPE_ALMIDON) fallos.push(`4) ${m.name}: ${i.qty} g de ${i.key}`)
     }
   }
   if (lookup(lunch, CARNES) === lookup(dinner, CARNES) && lookup(lunch, ALMID) === lookup(dinner, ALMID)) fallos.push('5) almuerzo y cena iguales')
@@ -68,4 +77,14 @@ for (const [nombre, f] of PERFILES) {
 console.table(filas.map(({ Detalle, ...r }) => r))
 for (const r of filas) if (r.Detalle) console.log(`✗ ${r.Perfil}\n   ${r.Detalle}`)
 console.log(`\n${pass}/${PERFILES.length} PASS`)
-process.exit(pass === PERFILES.length ? 0 : 1)
+
+console.log('\nPerfiles límite (informativos):')
+let limiteOk = true
+for (const [nombre, f] of LIMITE) {
+  const { nut, menu, fallos } = revisar(f)
+  const otros = fallos.filter((x) => !x.startsWith('6)'))
+  const aviso = !!menu.gap
+  if (otros.length || !aviso) limiteOk = false
+  console.log(` ${otros.length || !aviso ? '✗' : '•'} ${nombre}: objetivo ${nut.kcal} kcal, menú ${menu.total.kcal} kcal (${menu.gap ? 'aviso de faltante ~' + menu.gap.kcal + ' kcal mostrado' : 'sin aviso'}); topes ${otros.length ? 'ROTOS: ' + otros.join(' | ') : 'respetados'}`)
+}
+process.exit(pass === PERFILES.length && limiteOk ? 0 : 1)

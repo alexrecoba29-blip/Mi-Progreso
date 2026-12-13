@@ -152,7 +152,13 @@ export const TABLA_NUTRICIONAL = FOODS
 const SHARES4 = { B: [0.22, 0.22, 0.28], L: [0.28, 0.30, 0.32], P: [0.22, 0.23, 0.10], D: [0.28, 0.25, 0.30] }
 const SHARES5 = { B: [0.18, 0.18, 0.26], M: [0.18, 0.20, 0.14], L: [0.24, 0.24, 0.26], P: [0.16, 0.18, 0.08], D: [0.24, 0.20, 0.26] }
 
-const MAX = { meat: 240, starch: 260, camotePre: 160, avena: 90, avenaPre5: 75, palta: [20, 90], fatMeal: 21.5, fatPre: 11.5 }
+// Topes por comida. Nivel 0 = estrictos; los siguientes solo se usan si el objetivo del día no se alcanza con el anterior.
+const CAP_LEVELS = [
+  { starch: 260, avenaB: 90 },
+  { starch: 300, avenaB: 100 },
+  { starch: 340, avenaB: 110 },
+]
+const capsFor = (lvl) => ({ meat: 240, camotePre: 160, avenaPre: 90, avenaPre5: 75, palta: [20, 90], fatMeal: 21.5, fatPre: 11.5, ...CAP_LEVELS[lvl], level: lvl })
 const r5 = (x) => Math.round(x / 5) * 5
 const r10 = (x) => Math.round(x / 10) * 10
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x))
@@ -179,14 +185,14 @@ function summarize(raw) {
   return { meals, total: { p: Math.round(T.p), c: Math.round(T.c), f: Math.round(T.f), kcal: Math.round(T.p * 4 + T.c * 4 + T.f * 9) }, rawTotal: T }
 }
 
-export function buildMeals(nut, objetivo = 'mantener') {
-  const five = nut.kcal > 2600
+function build(nut, objetivo, MAX, forceFive = false) {
+  const five = forceFive || nut.kcal > 2600
   const S = five ? SHARES5 : SHARES4
   const ganar = objetivo === 'ganar'
   const carbD = ganar ? 'camote_cocido' : 'papa_cocida'
   const protD = ganar ? 'res_cruda' : 'pescado_crudo'
   const T = (id) => ({ p: S[id][0] * nut.protein, c: S[id][1] * nut.carbs, g: S[id][2] * nut.fat })
-  const meat = (key, rem) => clamp(r5(Math.max(0, rem) / per(key, 'P')), 60, MAX.meat)
+  const meat = (key, rem) => clamp(r5(Math.max(0, rem) / per(key, 'P')), 40, MAX.meat)
 
   const meals = {}
   let wheyUsed = false
@@ -194,14 +200,17 @@ export function buildMeals(nut, objetivo = 'mantener') {
   // Desayuno: avena → huevos (1-3, ≤85% de la grasa restante) → claras. Nunca palta ni aceite.
   {
     const t = T('B')
-    const av = clamp(r5(t.c / per('avena_cruda', 'C')), 30, MAX.avena)
+    const av = clamp(r5(t.c / per('avena_cruda', 'C')), 30, MAX.avenaB)
     const a = macrosOf('avena_cruda', av)
     const gRem = t.g - a.f
     let n = 1
     for (let k = 3; k >= 1; k--) if (k * FOODS.huevo_entero.G <= 0.85 * Math.max(0, gRem)) { n = k; break }
     const pRem = t.p - a.p - n * FOODS.huevo_entero.P
     const cl = pRem > 0 ? clamp(r10(pRem / per('claras', 'P')), 0, 300) : 0
-    meals.B = [['huevo_entero', n], ['claras', cl], ['avena_cruda', av]]
+    let avB = av
+    // grasa del desayuno ≤ tope (huevos + avena): primero se baja la avena, nunca se añade otra grasa
+    while (tot([['huevo_entero', n], ['avena_cruda', avB]]).f > MAX.fatMeal && avB > 30) avB -= 5
+    meals.B = [['huevo_entero', n], ['claras', cl], ['avena_cruda', avB]]
   }
 
   // Media mañana (5 comidas): whey o pollo + arroz; palta solo si falta grasa
@@ -211,7 +220,7 @@ export function buildMeals(nut, objetivo = 'mantener') {
     const a = macrosOf('arroz_cocido', ar)
     const pRem = t.p - a.p
     let prot
-    if (pRem <= 32) { prot = ['whey', 1]; wheyUsed = true } else prot = ['pollo_crudo', meat('pollo_crudo', pRem)]
+    if (pRem >= 20 && pRem <= 32) { prot = ['whey', 1]; wheyUsed = true } else prot = ['pollo_crudo', meat('pollo_crudo', pRem)]
     meals.M = [prot, ['arroz_cocido', ar]]
   }
 
@@ -227,11 +236,11 @@ export function buildMeals(nut, objetivo = 'mantener') {
   {
     const t = T('P')
     const carb = ganar ? 'avena_cruda' : 'camote_cocido'
-    const cap = ganar ? (five ? MAX.avenaPre5 : MAX.avena) : MAX.camotePre
+    const cap = ganar ? (five ? MAX.avenaPre5 : MAX.avenaPre) : MAX.camotePre
     let c = clamp(r5(t.c / per(carb, 'C')), 0, cap)
     const a = macrosOf(carb, c)
     const pRem = t.p - a.p
-    const useWhey = !wheyUsed && pRem <= 32
+    const useWhey = !wheyUsed && pRem >= 20 && pRem <= 32
     const prot = useWhey ? ['whey', 1] : ['pollo_crudo', meat('pollo_crudo', pRem)]
     // bajo en grasa: si se pasa de ~11.5 g se baja el carbohidrato graso (avena) en pasos de 5 g
     while (tot([prot, [carb, c]]).f > MAX.fatPre && c > 20) c -= 5
@@ -267,10 +276,10 @@ export function buildMeals(nut, objetivo = 'mantener') {
   // Palancas de la pasada fina: [comida, alimento, mín, máx, paso]
   const levers = [
     ['L', 'arroz_cocido', 0, MAX.starch, 5], ['D', carbD, 0, MAX.starch, 5],
-    ['L', 'pollo_crudo', 60, MAX.meat, 5], ['D', protD, 60, MAX.meat, 5],
+    ['L', 'pollo_crudo', 40, MAX.meat, 5], ['D', protD, 40, MAX.meat, 5],
     ['L', 'palta', 0, MAX.palta[1], 5], ['D', 'palta', 0, MAX.palta[1], 5],
-    ['B', 'avena_cruda', 30, MAX.avena, 5], ['B', 'claras', 0, 300, 10], ['B', 'huevo_entero', 1, 3, 1],
-    ['P', ganar ? 'avena_cruda' : 'camote_cocido', 0, ganar ? (five ? MAX.avenaPre5 : MAX.avena) : MAX.camotePre, 5],
+    ['B', 'avena_cruda', 30, MAX.avenaB, 5], ['B', 'claras', 0, 300, 10], ['B', 'huevo_entero', 1, 3, 1],
+    ['P', ganar ? 'avena_cruda' : 'camote_cocido', 0, ganar ? (five ? MAX.avenaPre5 : MAX.avenaPre) : MAX.camotePre, 5],
   ]
   if (five) { levers.push(['M', 'palta', 0, MAX.palta[1], 5], ['M', 'arroz_cocido', 0, MAX.starch, 5]) }
   const fatOk = (id) => tot(meals[id]).f <= (id === 'P' ? MAX.fatPre : MAX.fatMeal) + 1e-9
@@ -309,6 +318,21 @@ export function buildMeals(nut, objetivo = 'mantener') {
   // Si los topes de porción impiden alcanzar el objetivo del día, se informa el faltante en vez de inflar porciones
   if (Math.abs(kcalErr) > 20 || Math.abs(d.p - target.p) > 4) res.gap = { kcal: Math.round(-kcalErr), c: Math.round(target.c - d.c), p: Math.round(target.p - d.p), f: Math.round(target.f - d.f) }
   delete res.rawTotal
+  res.caps = { starch: MAX.starch, level: MAX.level }
+  res.ok = !res.gap
+  return res
+}
+
+// Usa los topes estrictos y solo los sube (arroz/papa/camote hasta ~340 g, avena de desayuno hasta 110 g) si no alcanzan para el objetivo
+export function buildMeals(nut, objetivo = 'mantener') {
+  let res
+  // 4 comidas hasta 2,600 kcal y 5 por encima. Si aun con los topes ampliados 4 comidas no alcanzan, se pasa a 5.
+  for (const forceFive of nut.kcal > 2600 ? [false] : [false, true]) {
+    for (let lvl = 0; lvl < CAP_LEVELS.length; lvl++) {
+      res = build(nut, objetivo, capsFor(lvl), forceFive)
+      if (res.ok) return res
+    }
+  }
   return res
 }
 
